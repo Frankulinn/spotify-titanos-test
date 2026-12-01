@@ -1,0 +1,31 @@
+# ===========================================================================
+#  MODE DE SECOURS — HTTP-01
+#
+#  Certificat Let's Encrypt valide, sans jeton API. En échange, le port 80 de
+#  cette machine doit être joignable depuis l'internet le temps de la
+#  validation : redirection de port sur le routeur, et le nom doit pointer
+#  vers votre IP PUBLIQUE.
+#
+#  Conséquence : votre machine est exposée. Acceptable pour un test ponctuel,
+#  pas pour un serveur qui tourne en permanence chez vous. Préférez DNS-01.
+# ===========================================================================
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_ADDRESS} {
+	root * /srv
+
+	@private path *.md /Caddyfile* /Dockerfile* /.env* /docker-compose* /caddy/*
+	respond @private 404
+
+	header Cache-Control "no-store, must-revalidate"
+
+	encode zstd gzip
+	file_server browse
+
+	log {
+		output stdout
+		format console
+	}
+}

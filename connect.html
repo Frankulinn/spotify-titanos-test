@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify Connect — télécommande TV</title>
+<style>
+  :root {
+    --bg:#0a0a0c; --card:#15151a; --line:#26262e;
+    --fg:#f5f5f7; --dim:#9aa0a6; --green:#1db954; --err:#ff5252; --warn:#ffb74d;
+    /* Marge de sécurité overscan : certaines TV rognent les bords. */
+    --safe-x: 4vw; --safe-y: 4vh;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+               font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+               overflow:hidden; }
+  body { padding: var(--safe-y) var(--safe-x); display:flex; flex-direction:column; }
+
+  /* --- Focus : la seule affordance disponible à la télécommande --- */
+  .focusable { border:4px solid transparent; border-radius:10px; outline:none;
+               transition: border-color .12s, background .12s, transform .12s; }
+  .focusable:focus { border-color:var(--green); background:#23232b;
+                     transform:scale(1.03); }
+
+  header { display:flex; align-items:baseline; gap:1rem; margin-bottom:1.5vh; flex:0 0 auto; }
+  header h1 { font-size:1.3rem; margin:0; font-weight:600; }
+  header .sub { color:var(--dim); font-size:.9rem; }
+  #status { margin-left:auto; font-size:.9rem; color:var(--dim); max-width:45%;
+            text-align:right; }
+  #status.err { color:var(--err); } #status.ok { color:var(--green); }
+  #status.warn { color:var(--warn); }
+
+  .screen { display:none; flex:1 1 auto; min-height:0; }
+  .screen.active { display:flex; }
+
+  /* ---------- Écran de connexion ---------- */
+  #screenAuth { flex-direction:column; justify-content:center; align-items:flex-start;
+                gap:1.2rem; max-width:60rem; }
+  #screenAuth p { margin:0; color:var(--dim); line-height:1.6; max-width:48rem; }
+  #screenAuth code { background:#1e1e25; padding:.15em .4em; border-radius:4px;
+                     font-family:ui-monospace,Consolas,monospace; }
+  .field { display:flex; flex-direction:column; gap:.4rem; width:100%; max-width:40rem; }
+  .field label { font-size:.9rem; color:var(--dim); }
+  input[type=text] { font-size:1.1rem; padding:.7rem .9rem; background:#1a1a20;
+                     color:var(--fg); border:4px solid var(--line); border-radius:10px;
+                     font-family:ui-monospace,Consolas,monospace; width:100%; }
+  input[type=text]:focus { outline:none; border-color:var(--green); }
+
+  /* ---------- Écran lecteur ---------- */
+  #screenPlayer { gap:3vw; align-items:stretch; }
+  #artWrap { flex:0 0 32vw; max-width:32vw; display:flex; flex-direction:column; gap:1rem; }
+  #art { width:100%; aspect-ratio:1/1; background:#1a1a20; border-radius:14px;
+         object-fit:cover; display:block; }
+  #artPlaceholder { width:100%; aspect-ratio:1/1; background:#1a1a20; border-radius:14px;
+                    display:flex; align-items:center; justify-content:center;
+                    color:#3a3a44; font-size:4rem; }
+  #main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
+
+  #track { font-size:2.6rem; font-weight:700; line-height:1.15; margin:0 0 .3rem;
+           overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #artist { font-size:1.4rem; color:var(--dim); margin:0 0 .2rem;
+            overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #album { font-size:1.05rem; color:#6d7278; margin:0 0 1.5vh;
+           overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  #bar { height:10px; background:#24242c; border-radius:6px; overflow:hidden;
+         margin-bottom:.5rem; }
+  #barFill { height:100%; width:0%; background:var(--green);
+             transition: width .4s linear; }
+  #times { display:flex; justify-content:space-between; color:var(--dim);
+           font-size:.95rem; font-variant-numeric: tabular-nums; margin-bottom:2vh; }
+
+  .row { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; margin-bottom:1.4vh; }
+  .row .rowLabel { color:var(--dim); font-size:.85rem; width:100%;
+                   text-transform:uppercase; letter-spacing:.07em; margin-bottom:.1rem; }
+  button { font-size:1.05rem; padding:.75rem 1.2rem; background:#1c1c22; color:var(--fg);
+           cursor:pointer; font-family:inherit; }
+  button.big { font-size:1.5rem; padding:.8rem 1.6rem; min-width:5.5rem; }
+  button.primary { background:var(--green); color:#07210f; font-weight:700; }
+  button[aria-pressed=true] { background:#1f4d2e; }
+  button:disabled { opacity:.4; cursor:default; }
+
+  .deviceBtn { display:flex; flex-direction:column; align-items:flex-start;
+               gap:.15rem; text-align:left; min-width:12rem; }
+  .deviceBtn .dName { font-size:1.05rem; }
+  .deviceBtn .dMeta { font-size:.8rem; color:var(--dim); }
+  .deviceBtn.activeDev .dName::after { content:" ●"; color:var(--green); }
+
+  #log { flex:0 0 auto; height:11vh; overflow:auto; margin-top:1vh;
+         background:#101014; border:1px solid var(--line); border-radius:10px;
+         padding:.5rem .8rem; font-family:ui-monospace,Consolas,monospace;
+         font-size:.78rem; line-height:1.5; color:var(--dim); }
+  #log .e { color:var(--err); } #log .o { color:var(--green); } #log .w { color:var(--warn); }
+  #hint { flex:0 0 auto; color:#5c6166; font-size:.82rem; margin-top:.6rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Spotify Connect</h1>
+  <span class="sub">télécommande — Titan OS</span>
+  <span id="status">initialisation…</span>
+</header>
+
+<!-- ======================= Écran 1 : connexion ======================= -->
+<div class="screen" id="screenAuth">
+  <p><strong>Mise en route.</strong> Créez une app sur le dashboard développeur Spotify,
+     puis ajoutez l'URI de redirection exacte affichée ci-dessous dans ses
+     <em>Redirect URIs</em>. Collez ensuite le Client ID ici. Rien n'est envoyé ailleurs :
+     le Client ID et les jetons restent dans le <code>localStorage</code> de cette TV.</p>
+
+  <div class="field">
+    <label for="redirectUri">URI de redirection à déclarer (copiez-la telle quelle)</label>
+    <input type="text" id="redirectUri" class="focusable" data-row="0" readonly>
+  </div>
+
+  <div class="field">
+    <label for="clientId">Client ID de votre app Spotify</label>
+    <input type="text" id="clientId" class="focusable" data-row="1"
+           placeholder="32 caractères hexadécimaux" autocomplete="off"
+           spellcheck="false">
+  </div>
+
+  <div class="row">
+    <button id="btnLogin" class="focusable primary big" data-row="2">Se connecter</button>
+    <button id="btnForget" class="focusable" data-row="2">Oublier les identifiants</button>
+  </div>
+
+  <p id="authWarn" style="color:var(--warn)"></p>
+</div>
+
+<!-- ======================= Écran 2 : lecteur ======================= -->
+<div class="screen" id="screenPlayer">
+  <div id="artWrap">
+    <img id="art" alt="" hidden>
+    <div id="artPlaceholder">♪</div>
+  </div>
+
+  <div id="main">
+    <h2 id="track">—</h2>
+    <p id="artist">—</p>
+    <p id="album"></p>
+
+    <div id="bar"><div id="barFill"></div></div>
+    <div id="times"><span id="tCur">0:00</span><span id="tTot">0:00</span></div>
+
+    <div class="row">
+      <span class="rowLabel">Lecture</span>
+      <button id="btnPrev" class="focusable big" data-row="0" title="Précédent">⏮</button>
+      <button id="btnPlay" class="focusable big primary" data-row="0">▶</button>
+      <button id="btnNext" class="focusable big" data-row="0" title="Suivant">⏭</button>
+      <button id="btnBack15" class="focusable" data-row="0">−15 s</button>
+      <button id="btnFwd15" class="focusable" data-row="0">+15 s</button>
+    </div>
+
+    <div class="row">
+      <span class="rowLabel">Options</span>
+      <button id="btnShuffle" class="focusable" data-row="1" aria-pressed="false">Aléatoire</button>
+      <button id="btnRepeat" class="focusable" data-row="1">Répétition : off</button>
+      <button id="btnVolDown" class="focusable" data-row="1">Vol −</button>
+      <button id="btnVolUp" class="focusable" data-row="1">Vol +</button>
+      <span id="volLabel" style="color:var(--dim)"></span>
+    </div>
+
+    <div class="row" id="deviceRow">
+      <span class="rowLabel">Appareils (OK = y transférer la lecture)</span>
+    </div>
+
+    <div class="row">
+      <button id="btnRefresh" class="focusable" data-row="3">Rafraîchir</button>
+      <button id="btnLogout" class="focusable" data-row="3">Déconnexion</button>
+    </div>
+  </div>
+</div>
+
+<div id="log" tabindex="-1"></div>
+<div id="hint">Flèches : déplacer le focus · OK/Entrée : activer · Play/Pause, ⏮ ⏭ de la
+  télécommande : pris en charge · Retour : quitter l'app.</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // =====================================================================
+  //  Spotify Connect : cette page ne lit aucun son. Elle pilote un
+  //  appareil Spotify existant (téléphone, enceinte, PC) via la Web API.
+  //  Aucun DRM, aucun EME, aucun MSE : c'est tout l'intérêt du repli.
+  // =====================================================================
+
+  var AUTH = "https://accounts.spotify.com/authorize";
+  var TOKEN = "https://accounts.spotify.com/api/token";
+  var API = "https://api.spotify.com/v1";
+  var SCOPES = [
+    "user-read-playback-state",
+    "user-modify-playback-state",
+    "user-read-currently-playing"
+  ].join(" ");
+
+  var LS = {
+    clientId: "sc_client_id",
+    verifier: "sc_pkce_verifier",
+    access: "sc_access_token",
+    expires: "sc_expires_at",
+    refresh: "sc_refresh_token"
+  };
+
+  var el = function (id) { return document.getElementById(id); };
+  var statusEl = el("status"), logEl = el("log");
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = kind || "";
+  }
+  function log(msg, kind) {
+    var d = document.createElement("div");
+    if (kind) { d.className = kind; }
+    d.textContent = new Date().toTimeString().substr(0, 8) + "  " + msg;
+    logEl.appendChild(d);
+    while (logEl.childElementCount > 120) { logEl.removeChild(logEl.firstChild); }
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // ---------------------------------------------------------------
+  //  Garde-fou : PKCE exige crypto.subtle, donc un contexte sécurisé.
+  //  http://<ip-lan> ne l'est pas ; https:// et http://127.0.0.1 le sont.
+  // ---------------------------------------------------------------
+  var canPKCE = !!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest);
+
+  // ---------------- PKCE ----------------
+  function randomVerifier() {
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+    var bytes = new Uint8Array(64);
+    crypto.getRandomValues(bytes);
+    var out = "";
+    for (var i = 0; i < bytes.length; i++) { out += chars[bytes[i] % chars.length]; }
+    return out;
+  }
+  function base64url(buf) {
+    var bin = "", b = new Uint8Array(buf);
+    for (var i = 0; i < b.length; i++) { bin += String.fromCharCode(b[i]); }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function challengeFrom(verifier) {
+    return crypto.subtle
+      .digest("SHA-256", new TextEncoder().encode(verifier))
+      .then(base64url);
+  }
+
+  function redirectUri() {
+    // Doit correspondre AU CARACTÈRE PRÈS à ce qui est déclaré dans le dashboard.
+    return location.origin + location.pathname;
+  }
+
+  function beginLogin() {
+    var cid = el("clientId").value.trim();
+    if (!cid) { setStatus("Client ID manquant", "err"); el("clientId").focus(); return; }
+    if (!canPKCE) {
+      setStatus("crypto.subtle indisponible : servez la page en HTTPS", "err");
+      return;
+    }
+    localStorage.setItem(LS.clientId, cid);
+    var v = randomVerifier();
+    localStorage.setItem(LS.verifier, v);
+    challengeFrom(v).then(function (chal) {
+      var u = AUTH + "?client_id=" + encodeURIComponent(cid)
+            + "&response_type=code"
+            + "&redirect_uri=" + encodeURIComponent(redirectUri())
+            + "&code_challenge_method=S256"
+            + "&code_challenge=" + chal
+            + "&scope=" + encodeURIComponent(SCOPES);
+      log("redirection vers accounts.spotify.com");
+      location.assign(u);
+    });
+  }
+
+  function exchangeCode(code) {
+    var cid = localStorage.getItem(LS.clientId);
+    var v = localStorage.getItem(LS.verifier);
+    if (!cid || !v) {
+      return Promise.reject(new Error("verifier ou client_id perdu (localStorage vidé ?)"));
+    }
+    var body = new URLSearchParams();
+    body.set("client_id", cid);
+    body.set("grant_type", "authorization_code");
+    body.set("code", code);
+    body.set("redirect_uri", redirectUri());
+    body.set("code_verifier", v);
+    return fetch(TOKEN, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    }).then(readToken);
+  }
+
+  function refreshToken() {
+    var cid = localStorage.getItem(LS.clientId);
+    var rt = localStorage.getItem(LS.refresh);
+    if (!cid || !rt) { return Promise.reject(new Error("pas de refresh token")); }
+    var body = new URLSearchParams();
+    body.set("client_id", cid);
+    body.set("grant_type", "refresh_token");
+    body.set("refresh_token", rt);
+    log("renouvellement du jeton");
+    return fetch(TOKEN, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    }).then(readToken);
+  }
+
+  function readToken(res) {
+    return res.text().then(function (txt) {
+      var j = {};
+      try { j = JSON.parse(txt); } catch (e) { /* réponse non JSON */ }
+      if (!res.ok) {
+        throw new Error("token " + res.status + " " +
+          (j.error_description || j.error || txt.substr(0, 200)));
+      }
+      localStorage.setItem(LS.access, j.access_token);
+      localStorage.setItem(LS.expires, String(Date.now() + (j.expires_in - 60) * 1000));
+      // Spotify fait tourner les refresh tokens : il faut écraser l'ancien.
+      if (j.refresh_token) { localStorage.setItem(LS.refresh, j.refresh_token); }
+      log("jeton obtenu, valide " + j.expires_in + " s", "o");
+      return j.access_token;
+    });
+  }
+
+  function validToken() {
+    var tok = localStorage.getItem(LS.access);
+    var exp = parseInt(localStorage.getItem(LS.expires) || "0", 10);
+    if (tok && Date.now() < exp) { return Promise.resolve(tok); }
+    return refreshToken();
+  }
+
+  // ---------------- Appels API ----------------
+  var backoffUntil = 0;
+
+  function api(path, opts) {
+    opts = opts || {};
+    if (Date.now() < backoffUntil) {
+      return Promise.reject(new Error("throttling en cours"));
+    }
+    return validToken().then(function (tok) {
+      var h = { "Authorization": "Bearer " + tok };
+      if (opts.body) { h["Content-Type"] = "application/json"; }
+      return fetch(API + path, {
+        method: opts.method || "GET",
+        headers: h,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        cache: "no-store"
+      });
+    }).then(function (res) {
+      if (res.status === 204) { return null; }          // rien en cours de lecture
+      if (res.status === 429) {
+        var ra = parseInt(res.headers.get("Retry-After") || "5", 10);
+        backoffUntil = Date.now() + (ra + 1) * 1000;
+        throw new Error("429 : quota atteint, pause de " + ra + " s");
+      }
+      if (res.status === 401) {
+        localStorage.removeItem(LS.access);
+        throw new Error("401 : jeton invalide");
+      }
+      if (res.status === 403) {
+        throw new Error("403 : action refusée — Spotify Premium est requis pour "
+                      + "contrôler la lecture");
+      }
+      if (res.status === 404) {
+        throw new Error("404 : aucun appareil actif — ouvrez Spotify sur un appareil "
+                      + "du même compte, puis transférez-y la lecture");
+      }
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error(res.status + " " + t.substr(0, 180));
+        });
+      }
+      var ct = res.headers.get("content-type") || "";
+      return ct.indexOf("json") > -1 ? res.json() : null;
+    });
+  }
+
+  // ---------------- État et rendu ----------------
+  var state = {
+    playing: false, progress: 0, duration: 0, lastSync: 0,
+    volume: null, shuffle: false, repeat: "off",
+    deviceId: null, trackId: null
+  };
+
+  function fmt(ms) {
+    if (!ms && ms !== 0) { return "–:––"; }
+    var s = Math.max(0, Math.round(ms / 1000));
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+
+  function renderProgress() {
+    var p = state.progress;
+    if (state.playing && state.lastSync) { p += Date.now() - state.lastSync; }
+    if (state.duration) { p = Math.min(p, state.duration); }
+    el("barFill").style.width =
+      (state.duration ? (p / state.duration * 100) : 0).toFixed(2) + "%";
+    el("tCur").textContent = fmt(p);
+    el("tTot").textContent = fmt(state.duration);
+  }
+
+  function renderPlayback(pb) {
+    if (!pb || !pb.item) {
+      el("track").textContent = "Rien en lecture";
+      el("artist").textContent = "Lancez un morceau sur un appareil, ou transférez ici";
+      el("album").textContent = "";
+      state.playing = false; state.duration = 0; state.progress = 0;
+      el("btnPlay").textContent = "▶";
+      renderProgress();
+      return;
+    }
+    var it = pb.item;
+    if (it.id !== state.trackId) {
+      state.trackId = it.id;
+      el("track").textContent = it.name || "—";
+      el("artist").textContent = (it.artists || []).map(function (a) { return a.name; })
+                                 .join(", ") || "—";
+      el("album").textContent = (it.album && it.album.name) || "";
+      var imgs = (it.album && it.album.images) || [];
+      if (imgs.length) {
+        var img = el("art");
+        img.src = imgs[0].url;      // la plus grande : on est sur un écran de TV
+        img.hidden = false;
+        el("artPlaceholder").hidden = true;
+      } else {
+        el("art").hidden = true;
+        el("artPlaceholder").hidden = false;
+      }
+      log("▶ " + it.name);
+    }
+
+    state.playing = !!pb.is_playing;
+    state.progress = pb.progress_ms || 0;
+    state.duration = it.duration_ms || 0;
+    state.lastSync = Date.now();
+    state.shuffle = !!pb.shuffle_state;
+    state.repeat = pb.repeat_state || "off";
+    if (pb.device) {
+      state.deviceId = pb.device.id;
+      state.volume = (typeof pb.device.volume_percent === "number")
+                      ? pb.device.volume_percent : null;
+    }
+
+    el("btnPlay").textContent = state.playing ? "⏸" : "▶";
+    el("btnShuffle").setAttribute("aria-pressed", String(state.shuffle));
+    el("btnRepeat").textContent = "Répétition : " + state.repeat;
+    el("volLabel").textContent = state.volume === null ? "" : state.volume + " %";
+    renderProgress();
+  }
+
+  function renderDevices(list) {
+    var rowEl = el("deviceRow");
+    // On retire les anciens boutons sans toucher au libellé de la ligne.
+    Array.prototype.slice.call(rowEl.querySelectorAll(".deviceBtn"))
+      .forEach(function (b) { rowEl.removeChild(b); });
+
+    if (!list || !list.length) {
+      var none = document.createElement("span");
+      none.className = "deviceBtn";
+      none.style.color = "var(--warn)";
+      none.textContent = "Aucun appareil visible. Ouvrez Spotify ailleurs sur ce compte.";
+      rowEl.appendChild(none);
+      buildFocusMap();
+      return;
+    }
+    list.forEach(function (d) {
+      var b = document.createElement("button");
+      b.className = "focusable deviceBtn" + (d.is_active ? " activeDev" : "");
+      b.dataset.row = "2";
+      b.innerHTML = "";
+      var n = document.createElement("span"); n.className = "dName"; n.textContent = d.name;
+      var m = document.createElement("span"); m.className = "dMeta";
+      m.textContent = d.type + (d.is_restricted ? " · restreint" : "")
+                    + (typeof d.volume_percent === "number" ? " · " + d.volume_percent + " %" : "");
+      b.appendChild(n); b.appendChild(m);
+      if (d.is_restricted) {
+        b.disabled = true;
+        b.title = "Cet appareil n'accepte pas les commandes de la Web API";
+      } else {
+        b.addEventListener("click", function () { transferTo(d.id, d.name); });
+      }
+      rowEl.appendChild(b);
+    });
+    buildFocusMap();
+  }
+
+  // ---------------- Actions ----------------
+  function fail(e) {
+    setStatus(e.message || String(e), "err");
+    log(e.message || String(e), "e");
+  }
+  function ok(msg) { setStatus(msg, "ok"); }
+
+  function transferTo(id, name) {
+    log("transfert vers « " + name + " »");
+    api("/me/player", { method: "PUT", body: { device_ids: [id], play: state.playing } })
+      .then(function () { ok("lecture transférée vers « " + name + " »"); })
+      .then(function () { setTimeout(poll, 700); })
+      .catch(fail);
+  }
+
+  function cmd(path, method, label) {
+    return api(path, { method: method })
+      .then(function () { ok(label); setTimeout(poll, 400); })
+      .catch(fail);
+  }
+
+  function togglePlay() {
+    // Optimiste : l'UI réagit tout de suite, le poll corrigera si besoin.
+    var wasPlaying = state.playing;
+    state.playing = !wasPlaying;
+    state.lastSync = Date.now();
+    el("btnPlay").textContent = state.playing ? "⏸" : "▶";
+    cmd(wasPlaying ? "/me/player/pause" : "/me/player/play", "PUT",
+        wasPlaying ? "pause" : "lecture");
+  }
+
+  function seekRelative(deltaMs) {
+    var p = state.progress + (state.playing ? Date.now() - state.lastSync : 0);
+    var target = Math.max(0, Math.min(state.duration || 0, p + deltaMs));
+    cmd("/me/player/seek?position_ms=" + Math.round(target), "PUT",
+        "position " + fmt(target));
+  }
+
+  function setVolume(delta) {
+    if (state.volume === null) {
+      fail(new Error("cet appareil n'expose pas son volume"));
+      return;
+    }
+    var v = Math.max(0, Math.min(100, state.volume + delta));
+    state.volume = v;
+    el("volLabel").textContent = v + " %";
+    cmd("/me/player/volume?volume_percent=" + v, "PUT", "volume " + v + " %");
+  }
+
+  function cycleRepeat() {
+    var order = ["off", "context", "track"];
+    var next = order[(order.indexOf(state.repeat) + 1) % order.length];
+    cmd("/me/player/repeat?state=" + next, "PUT", "répétition " + next);
+  }
+
+  // ---------------- Boucle de rafraîchissement ----------------
+  var pollTimer = null, tickTimer = null;
+
+  function poll() {
+    api("/me/player")
+      .then(function (pb) {
+        renderPlayback(pb);
+        if (statusEl.className !== "err") { setStatus("connecté", "ok"); }
+        return api("/me/player/devices");
+      })
+      .then(function (d) { if (d) { renderDevices(d.devices); } })
+      .catch(function (e) {
+        if (/401/.test(e.message)) {
+          // Un seul essai de renouvellement, puis retour à l'écran de connexion.
+          refreshToken().then(poll).catch(function () { showAuth("session expirée"); });
+        } else {
+          fail(e);
+        }
+      });
+  }
+
+  function startLoops() {
+    if (pollTimer) { clearInterval(pollTimer); }
+    if (tickTimer) { clearInterval(tickTimer); }
+    // 4 s : assez réactif pour une télécommande, loin des quotas de l'API.
+    pollTimer = setInterval(poll, 4000);
+    tickTimer = setInterval(renderProgress, 500);
+    poll();
+  }
+
+  // ---------------- Navigation télécommande ----------------
+  var focusMap = [];
+
+  function buildFocusMap() {
+    var active = document.querySelector(".screen.active");
+    if (!active) { focusMap = []; return; }
+    var items = Array.prototype.slice.call(active.querySelectorAll(".focusable"))
+      .filter(function (e) { return !e.disabled && e.offsetParent !== null; });
+    var rows = {};
+    items.forEach(function (e) {
+      var r = parseInt(e.dataset.row || "0", 10);
+      (rows[r] = rows[r] || []).push(e);
+    });
+    focusMap = Object.keys(rows).sort(function (a, b) { return a - b; })
+      .map(function (k) { return rows[k]; });
+  }
+
+  function locate() {
+    var a = document.activeElement;
+    for (var r = 0; r < focusMap.length; r++) {
+      var c = focusMap[r].indexOf(a);
+      if (c > -1) { return { r: r, c: c }; }
+    }
+    return null;
+  }
+
+  function focusAt(r, c) {
+    if (!focusMap.length) { return; }
+    r = Math.max(0, Math.min(focusMap.length - 1, r));
+    var row = focusMap[r];
+    if (!row || !row.length) { return; }
+    row[Math.max(0, Math.min(row.length - 1, c))].focus();
+  }
+
+  function move(dr, dc) {
+    var p = locate();
+    if (!p) { focusAt(0, 0); return; }
+    if (dr) { focusAt(p.r + dr, p.c); } else { focusAt(p.r, p.c + dc); }
+  }
+
+  // Codes de touches Titan OS (voir docs.titanos.tv/remote-control).
+  var KEY = {
+    BACK_PHILIPS: 8, BACK_JVC: 461,
+    PLAY: 415, PAUSE: 19, PLAYPAUSE: 179, STOP: 413,
+    NEXT: 417, REWIND: 412,
+    RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406,
+    CH_UP: 33, CH_DOWN: 34
+  };
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key, c = e.keyCode;
+    var inInput = document.activeElement &&
+                  document.activeElement.tagName === "INPUT";
+
+    // Dans un champ de saisie, on laisse le clavier à l'écran travailler.
+    if (inInput && (k === "ArrowLeft" || k === "ArrowRight")) { return; }
+
+    switch (k) {
+      case "ArrowUp":    move(-1, 0); e.preventDefault(); return;
+      case "ArrowDown":  move(1, 0);  e.preventDefault(); return;
+      case "ArrowLeft":  move(0, -1); e.preventDefault(); return;
+      case "ArrowRight": move(0, 1);  e.preventDefault(); return;
+      case "Enter":
+        if (document.activeElement && document.activeElement.tagName === "BUTTON") {
+          document.activeElement.click(); e.preventDefault();
+        }
+        return;
+      default: break;
+    }
+
+    if (!el("screenPlayer").classList.contains("active")) { return; }
+
+    switch (c) {
+      case KEY.PLAYPAUSE: case KEY.PLAY: case KEY.PAUSE:
+        togglePlay(); e.preventDefault(); break;
+      case KEY.NEXT:
+        cmd("/me/player/next", "POST", "morceau suivant"); e.preventDefault(); break;
+      case KEY.REWIND:
+        cmd("/me/player/previous", "POST", "morceau précédent"); e.preventDefault(); break;
+      case KEY.STOP:
+        if (state.playing) { togglePlay(); } e.preventDefault(); break;
+      case KEY.CH_UP:   setVolume(+5); e.preventDefault(); break;
+      case KEY.CH_DOWN: setVolume(-5); e.preventDefault(); break;
+      case KEY.BACK_PHILIPS: case KEY.BACK_JVC:
+        // Sur l'écran principal, Titan OS impose une confirmation avant de quitter.
+        log("touche Retour : à brancher sur votre dialogue de sortie", "w");
+        break;
+      default: break;
+    }
+  });
+
+  // ---------------- Écrans ----------------
+  function showAuth(why) {
+    el("screenPlayer").classList.remove("active");
+    el("screenAuth").classList.add("active");
+    el("redirectUri").value = redirectUri();
+    el("clientId").value = localStorage.getItem(LS.clientId) || "";
+    var warn = [];
+    if (!canPKCE) {
+      warn.push("crypto.subtle est absent : cette page doit être servie en HTTPS "
+              + "(ou depuis http://127.0.0.1) pour que PKCE fonctionne.");
+    }
+    if (location.protocol === "http:" && location.hostname !== "127.0.0.1"
+        && location.hostname !== "localhost" && location.hostname !== "[::1]") {
+      warn.push("Spotify n'accepte plus les URI de redirection en HTTP, sauf les "
+              + "littéraux de loopback (http://127.0.0.1). Pour la TV, il faut du HTTPS.");
+    }
+    el("authWarn").textContent = warn.join(" ");
+    if (why) { setStatus(why, "warn"); } else { setStatus("connexion requise", "warn"); }
+    buildFocusMap();
+    (el("clientId").value ? el("btnLogin") : el("clientId")).focus();
+  }
+
+  function showPlayer() {
+    el("screenAuth").classList.remove("active");
+    el("screenPlayer").classList.add("active");
+    buildFocusMap();
+    el("btnPlay").focus();
+    startLoops();
+  }
+
+  // ---------------- Démarrage ----------------
+  el("btnLogin").addEventListener("click", beginLogin);
+  el("btnForget").addEventListener("click", function () {
+    Object.keys(LS).forEach(function (k) { localStorage.removeItem(LS[k]); });
+    log("identifiants et jetons effacés", "w");
+    showAuth("identifiants effacés");
+  });
+  el("btnPlay").addEventListener("click", togglePlay);
+  el("btnNext").addEventListener("click", function () {
+    cmd("/me/player/next", "POST", "morceau suivant");
+  });
+  el("btnPrev").addEventListener("click", function () {
+    cmd("/me/player/previous", "POST", "morceau précédent");
+  });
+  el("btnBack15").addEventListener("click", function () { seekRelative(-15000); });
+  el("btnFwd15").addEventListener("click", function () { seekRelative(15000); });
+  el("btnShuffle").addEventListener("click", function () {
+    cmd("/me/player/shuffle?state=" + (!state.shuffle), "PUT",
+        "aléatoire " + (!state.shuffle ? "on" : "off"));
+  });
+  el("btnRepeat").addEventListener("click", cycleRepeat);
+  el("btnVolUp").addEventListener("click", function () { setVolume(+5); });
+  el("btnVolDown").addEventListener("click", function () { setVolume(-5); });
+  el("btnRefresh").addEventListener("click", poll);
+  el("btnLogout").addEventListener("click", function () {
+    localStorage.removeItem(LS.access);
+    localStorage.removeItem(LS.expires);
+    localStorage.removeItem(LS.refresh);
+    if (pollTimer) { clearInterval(pollTimer); }
+    if (tickTimer) { clearInterval(tickTimer); }
+    showAuth("déconnecté");
+  });
+
+  log("UA: " + navigator.userAgent);
+  log("redirect_uri: " + redirectUri());
+  log("contexte sécurisé: " + window.isSecureContext + " · crypto.subtle: " + canPKCE,
+      canPKCE ? "o" : "e");
+
+  // Retour d'OAuth ?
+  var q = new URLSearchParams(location.search);
+  if (q.get("error")) {
+    history.replaceState({}, "", redirectUri());
+    showAuth("autorisation refusée : " + q.get("error"));
+  } else if (q.get("code")) {
+    setStatus("échange du code…");
+    var code = q.get("code");
+    history.replaceState({}, "", redirectUri());   // on nettoie l'URL avant tout
+    exchangeCode(code).then(function () {
+      localStorage.removeItem(LS.verifier);
+      showPlayer();
+    }).catch(function (e) {
+      fail(e);
+      showAuth("échec de l'échange du code");
+    });
+  } else if (localStorage.getItem(LS.refresh) || localStorage.getItem(LS.access)) {
+    validToken().then(showPlayer).catch(function (e) {
+      log(e.message, "e");
+      showAuth("reconnexion nécessaire");
+    });
+  } else {
+    showAuth();
+  }
+})();
+</script>
+</body>
+</html>

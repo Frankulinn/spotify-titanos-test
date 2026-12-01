@@ -1,0 +1,42 @@
+# ===========================================================================
+#  MODE RECOMMANDÉ — DNS-01 via Cloudflare
+#
+#  Obtient un certificat Let's Encrypt VALIDE pour un nom qui pointe vers une
+#  IP privée. Rien n'est exposé sur l'internet : le challenge se joue dans le
+#  DNS, pas sur le port 80. La TV résout le nom public, tombe sur l'IP locale,
+#  et voit un certificat qu'elle reconnaît déjà.
+#
+#  Prérequis : un domaine dont le DNS est géré par Cloudflare, et un jeton API
+#  avec la permission Zone > DNS > Edit sur cette zone.
+#
+#  Enregistrement DNS à créer : A  tv.exemple.com -> 10.0.0.145
+#  avec le proxy Cloudflare DÉSACTIVÉ (nuage gris), sinon Cloudflare tenterait
+#  de joindre votre IP privée depuis ses serveurs.
+# ===========================================================================
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_ADDRESS} {
+	tls {
+		dns cloudflare {$CLOUDFLARE_API_TOKEN}
+	}
+
+	root * /srv
+
+	# Les fichiers du projet ne sont pas des pages : on ne les sert pas.
+	@private path *.md /Caddyfile* /Dockerfile* /.env* /docker-compose* /caddy/*
+	respond @private 404
+
+	# Les TV cachent agressivement. Pendant la mise au point, on l'interdit :
+	# sans cela vous testerez une version périmée de votre propre page.
+	header Cache-Control "no-store, must-revalidate"
+
+	encode zstd gzip
+	file_server browse
+
+	log {
+		output stdout
+		format console
+	}
+}

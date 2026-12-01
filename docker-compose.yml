@@ -1,0 +1,27 @@
+services:
+  caddy:
+    build: .
+    container_name: spotify-titanos-https
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?définissez SITE_ADDRESS dans .env}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    volumes:
+      # Le mode se choisit dans .env via CADDYFILE (voir DEPLOY.md).
+      - ./caddy/${CADDYFILE:-Caddyfile.dns01}:/etc/caddy/Caddyfile:ro
+      # Les pages, en lecture seule. Caddy refuse les fichiers du projet
+      # qui ne sont pas des pages (voir le matcher @private du Caddyfile).
+      - ./:/srv:ro
+      # Certificats et état ACME : à conserver, sinon Let's Encrypt est
+      # resollicité à chaque recréation du conteneur (quotas à la clé).
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

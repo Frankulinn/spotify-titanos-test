@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test iframe open.spotify.com — TitanOS</title>
+<style>
+  :root { --bg:#0b0b0d; --fg:#f2f2f2; --dim:#9aa0a6; --ok:#1db954; --err:#ff5252; --focus:#1db954; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--fg);
+               font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 2vh 2vw; }
+  h1 { font-size: 1.6rem; margin: 0 0 .4rem; }
+  p.hint { color: var(--dim); margin: 0 0 1rem; font-size: 1rem; }
+  .row { display:flex; gap:1.5vw; align-items:stretch; }
+  .panel { flex:1; min-width:0; }
+  .panel h2 { font-size:1.1rem; margin:0 0 .4rem; font-weight:600; }
+  .panel h2 .tag { font-size:.8rem; color:var(--dim); font-weight:400; }
+  .frameBox { position:relative; border:3px solid #333; border-radius:8px; overflow:hidden; background:#151518; }
+  .frameBox:focus, .frameBox:focus-within { border-color: var(--focus); box-shadow: 0 0 0 4px rgba(29,185,84,.35); outline:none; }
+  #mainFrame { width:100%; height:52vh; border:0; display:block; background:#151518; }
+  #embedFrame { width:100%; height:152px; border:0; display:block; background:#151518; }
+  .controls { margin:1rem 0 .6rem; display:flex; gap:.6rem; flex-wrap:wrap; }
+  button { font-size:1rem; padding:.6rem 1rem; border-radius:6px; border:3px solid transparent;
+           background:#222; color:var(--fg); cursor:pointer; }
+  button:focus { outline:none; border-color:var(--focus); background:#2c2c32; }
+  #log { background:#101014; border:1px solid #2a2a30; border-radius:8px; padding:.7rem 1rem;
+         height:22vh; overflow:auto; font-family: ui-monospace, Consolas, monospace; font-size:.85rem;
+         line-height:1.45; white-space:pre-wrap; }
+  #log:focus { outline:none; border-color:var(--focus); box-shadow:0 0 0 4px rgba(29,185,84,.35); }
+  .t-ok { color: var(--ok); }
+  .t-err { color: var(--err); }
+  .t-info { color: var(--dim); }
+  .t-warn { color: #ffb74d; }
+</style>
+</head>
+<body>
+
+<h1>Test d'intégration iframe — open.spotify.com</h1>
+<p class="hint">Télécommande : flèches ou Tab pour changer de zone (bordure verte = focus),
+OK/Entrée sur un cadre = relancer le diagnostic. Le panneau de droite est un embed officiel Spotify,
+la référence qui doit fonctionner.</p>
+
+<div class="row">
+  <section class="panel">
+    <h2>1. Page complète <span class="tag">https://open.spotify.com/</span></h2>
+    <div class="frameBox" id="box1" tabindex="0" data-label="cadre 1 : open.spotify.com">
+      <iframe id="mainFrame" src="https://open.spotify.com/"
+              title="open.spotify.com complet"
+              referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Embed officiel <span class="tag">/embed/track/...</span></h2>
+    <div class="frameBox" id="box2" tabindex="0" data-label="cadre 2 : embed officiel">
+      <iframe id="embedFrame"
+              src="https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC"
+              title="Spotify embed track"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="eager"></iframe>
+    </div>
+    <div class="controls">
+      <button id="btnRetest" tabindex="0">Relancer le diagnostic</button>
+      <button id="btnClear" tabindex="0">Vider le journal</button>
+    </div>
+  </section>
+</div>
+
+<h2 style="font-size:1.1rem;margin:1rem 0 .4rem;">Journal de diagnostic</h2>
+<div id="log" tabindex="0" role="log" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var logEl = document.getElementById("log");
+
+  function log(msg, kind) {
+    var line = document.createElement("div");
+    line.className = "t-" + (kind || "info");
+    var t = new Date().toISOString().substr(11, 12);
+    line.textContent = "[" + t + "] " + msg;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  log("UA: " + navigator.userAgent, "info");
+  log("Origine de la page: " + location.origin, "info");
+
+  // Le refus de framing n'emet PAS d'evenement JS exploitable : il n'apparait
+  // que dans la console du navigateur. On capte quand meme tout ce qui passe.
+  window.addEventListener("error", function (e) {
+    var tgt = e.target;
+    if (tgt && tgt.tagName === "IFRAME") {
+      log("Evenement 'error' sur l'iframe #" + tgt.id + " (chargement echoue)", "err");
+    } else if (e.message) {
+      log("Erreur JS: " + e.message, "err");
+    }
+  }, true);
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    log("CSP violation: directive=" + e.violatedDirective + " blocked=" + e.blockedURI, "err");
+  });
+
+  // Test d'acces cross-origin a contentWindow.document
+  function probe(id, label) {
+    var f = document.getElementById(id);
+    var accessible = false, detail = "";
+    try {
+      var doc = f.contentWindow.document;   // doit lever une SecurityError en cross-origin
+      if (!doc) throw new Error("contentWindow.document est null");
+      accessible = true;
+      detail = 'document.title="' + doc.title + '", body.innerHTML.length=' +
+               (doc.body ? doc.body.innerHTML.length : -1);
+    } catch (err) {
+      detail = err.name + ": " + err.message;
+    }
+
+    if (accessible) {
+      log(label + " — contentWindow.document ACCESSIBLE (" + detail + ")", "warn");
+      log(label + " — un document accessible et vide signifie en general que le cadre est "
+                 + "reste sur about:blank, donc que le framing a ete refuse.", "warn");
+    } else {
+      log(label + " — contentWindow.document BLOQUE -> " + detail, "ok");
+      log(label + " — ATTENDU en cross-origin : cette erreur est normale. Elle prouve "
+                 + "seulement qu'un document d'une autre origine est charge dans le cadre, "
+                 + "elle ne dit pas si la page s'affiche.", "info");
+    }
+    log(label + " — contentWindow present: " + (!!f.contentWindow), "info");
+  }
+
+  function wire(id, label) {
+    var f = document.getElementById(id);
+    f.addEventListener("load", function () {
+      log(label + " — evenement 'load' declenche (attention : un cadre refuse declenche "
+                 + "aussi 'load', sur about:blank)", "ok");
+      probe(id, label);
+    });
+    f.addEventListener("error", function () {
+      log(label + " — evenement 'error'", "err");
+    });
+  }
+
+  wire("mainFrame", "CADRE 1 (open.spotify.com)");
+  wire("embedFrame", "CADRE 2 (embed officiel)");
+
+  log("En-tetes mesures cote serveur avec curl :", "info");
+  log("  open.spotify.com -> CSP frame-ancestors 'self' + domaines internes Spotify "
+      + "=> FRAMING REFUSE pour toute autre origine", "err");
+  log("  accounts.spotify.com -> X-Frame-Options: deny + frame-ancestors *.spotify.com/.net "
+      + "=> FRAMING REFUSE (login impossible en iframe)", "err");
+  log("  open.spotify.com/embed/track/... -> aucun X-Frame-Options, aucun frame-ancestors "
+      + "=> FRAMING AUTORISE", "ok");
+
+  function verdict() {
+    log("--- Verdict apres delai ---", "info");
+    ["mainFrame", "embedFrame"].forEach(function (id) {
+      var f = document.getElementById(id);
+      var blank;
+      try {
+        var d = f.contentWindow.document;
+        blank = !d.body || d.body.childElementCount === 0;
+      } catch (e) {
+        blank = false;   // inaccessible => un document distant est reellement charge
+      }
+      if (blank) {
+        log(id + " : cadre VIDE (about:blank) -> la page distante a ete bloquee.", "err");
+      } else {
+        log(id + " : document cross-origin present -> rendu probablement OK, "
+               + "a confirmer visuellement a l'ecran.", "ok");
+      }
+    });
+    log("Verifiez aussi la console du navigateur / de la TV : un refus de framing y apparait "
+        + "sous la forme \"Refused to display ... in a frame because an ancestor violates the "
+        + "following Content Security Policy directive: frame-ancestors\".", "info");
+  }
+
+  function run() {
+    log("=== Diagnostic lance ===", "info");
+    probe("mainFrame", "CADRE 1 (open.spotify.com)");
+    probe("embedFrame", "CADRE 2 (embed officiel)");
+    setTimeout(verdict, 6000);
+  }
+
+  // Navigation telecommande : clavier uniquement, aucune souris requise
+  var ids = ["box1", "box2", "btnRetest", "btnClear", "log"];
+  var focusables = ids.map(function (i) { return document.getElementById(i); });
+  var idx = 0;
+  function moveFocus(delta) {
+    idx = (idx + delta + focusables.length) % focusables.length;
+    var el = focusables[idx];
+    el.focus();
+    log("Focus -> " + (el.dataset.label || el.id), "info");
+  }
+  document.addEventListener("keydown", function (e) {
+    switch (e.key) {
+      case "ArrowRight": case "ArrowDown": moveFocus(1); e.preventDefault(); break;
+      case "ArrowLeft":  case "ArrowUp":   moveFocus(-1); e.preventDefault(); break;
+      case "Enter":
+        if (document.activeElement === focusables[0] || document.activeElement === focusables[1]) {
+          run(); e.preventDefault();
+        }
+        break;
+    }
+  });
+
+  document.getElementById("btnRetest").addEventListener("click", run);
+  document.getElementById("btnClear").addEventListener("click", function () {
+    logEl.textContent = "";
+    log("Journal vide.", "info");
+  });
+
+  focusables[0].focus();
+  setTimeout(run, 1500);
+})();
+</script>
+</body>
+</html>

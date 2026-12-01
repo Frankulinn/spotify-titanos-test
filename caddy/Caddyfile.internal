@@ -1,0 +1,35 @@
+# ===========================================================================
+#  ⚠ CE MODE NE MARCHERA PAS POUR LA TV. Lisez avant de l'essayer.
+#
+#  `tls internal` fait signer le certificat par l'autorité locale de Caddy.
+#  Votre navigateur de PC l'accepte une fois l'autorité installée dans le
+#  magasin du système. La TV, non : Titan OS ne vous laisse pas installer
+#  d'autorité de certification.
+#
+#  Résultat sur la TV : certificat refusé -> la page ne charge pas, ou charge
+#  sans être un contexte sécurisé -> `crypto.subtle` absent et EME désactivé
+#  -> le SDK échoue. Et il échouera POUR CETTE RAISON, pas à cause du CDM.
+#  Vous conclueriez à tort que votre TV ne sait pas lire Spotify.
+#
+#  Ce fichier n'est là que pour tester la stack elle-même depuis le PC, ou
+#  pour servir une page sans HTTPS public. Pour la TV : Caddyfile.dns01.
+# ===========================================================================
+
+{$SITE_ADDRESS} {
+	tls internal
+
+	root * /srv
+
+	@private path *.md /Caddyfile* /Dockerfile* /.env* /docker-compose* /caddy/*
+	respond @private 404
+
+	header Cache-Control "no-store, must-revalidate"
+
+	encode zstd gzip
+	file_server browse
+
+	log {
+		output stdout
+		format console
+	}
+}

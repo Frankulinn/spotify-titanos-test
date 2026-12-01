@@ -1,0 +1,2 @@
+# Contient le jeton API Cloudflare : ne doit jamais partir dans un dépôt.
+.env

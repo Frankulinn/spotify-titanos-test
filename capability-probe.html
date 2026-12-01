@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonde de capacités — Web Playback SDK sur Titan OS</title>
+<style>
+  :root { --bg:#0b0b0d; --fg:#f2f2f2; --dim:#9aa0a6; --ok:#1db954; --err:#ff5252;
+          --warn:#ffb74d; --focus:#1db954; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--fg);
+               font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 2vh 3vw; }
+  h1 { font-size:1.5rem; margin:0 0 .3rem; }
+  p.hint { color:var(--dim); margin:0 0 1rem; }
+  .controls { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:1rem; }
+  button { font-size:1rem; padding:.6rem 1.1rem; border-radius:6px;
+           border:3px solid transparent; background:#222; color:var(--fg); cursor:pointer; }
+  button:focus { outline:none; border-color:var(--focus); background:#2c2c32; }
+  #verdict { font-size:1.15rem; font-weight:600; padding:.8rem 1rem; border-radius:8px;
+             background:#15151a; border:1px solid #2a2a30; margin-bottom:1rem; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:.35rem .6rem; border-bottom:1px solid #22222a;
+           vertical-align:top; }
+  th { color:var(--dim); font-weight:500; }
+  td.k { font-family: ui-monospace, Consolas, monospace; white-space:nowrap; }
+  td.v { font-family: ui-monospace, Consolas, monospace; word-break:break-all; }
+  .ok { color:var(--ok); } .err { color:var(--err); } .warn { color:var(--warn); }
+  .dim { color:var(--dim); }
+  #wrap { max-height:62vh; overflow:auto; border:1px solid #2a2a30; border-radius:8px; }
+  #wrap:focus { outline:none; border-color:var(--focus); box-shadow:0 0 0 4px rgba(29,185,84,.35); }
+  section h2 { font-size:1rem; margin:1rem .6rem .2rem; color:var(--dim);
+               text-transform:uppercase; letter-spacing:.06em; }
+</style>
+</head>
+<body>
+
+<h1>Sonde de capacités — Spotify Web Playback SDK</h1>
+<p class="hint">Ouvrez cette page <strong>sur la TV</strong>. Elle ne lit aucune musique et ne
+demande aucune connexion : elle vérifie seulement si le moteur de la TV possède ce dont le
+SDK a besoin. Télécommande : flèches / Tab pour le focus, OK pour relancer.</p>
+
+<div class="controls">
+  <button id="btnRun" tabindex="0">Relancer la sonde</button>
+  <button id="btnCopy" tabindex="0">Tout sélectionner (pour recopier)</button>
+</div>
+
+<div id="verdict" class="dim">Sonde en cours…</div>
+<div id="wrap" tabindex="0"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var wrap = document.getElementById("wrap");
+  var verdictEl = document.getElementById("verdict");
+  var results = {};
+
+  function section(title) {
+    var s = document.createElement("section");
+    var h = document.createElement("h2");
+    h.textContent = title;
+    var t = document.createElement("table");
+    t.innerHTML = "<thead><tr><th>Test</th><th>Résultat</th></tr></thead><tbody></tbody>";
+    s.appendChild(h); s.appendChild(t);
+    wrap.appendChild(s);
+    return t.querySelector("tbody");
+  }
+
+  function row(tbody, key, value, kind) {
+    var tr = document.createElement("tr");
+    var td1 = document.createElement("td"); td1.className = "k"; td1.textContent = key;
+    var td2 = document.createElement("td"); td2.className = "v " + (kind || "dim");
+    td2.textContent = String(value);
+    tr.appendChild(td1); tr.appendChild(td2); tbody.appendChild(tr);
+  }
+
+  // ---------- 1. Environnement ----------
+  function probeEnv() {
+    var tb = section("1. Environnement");
+    var ua = navigator.userAgent;
+    row(tb, "User-Agent", ua, "dim");
+
+    var m = /Chrom(?:e|ium)\/(\d+)/.exec(ua);
+    var chromeVer = m ? parseInt(m[1], 10) : null;
+    results.chromeVer = chromeVer;
+    row(tb, "Version Chromium", chromeVer === null ? "non détectée" : chromeVer,
+        chromeVer === null ? "warn" : (chromeVer >= 112 ? "ok" : "err"));
+
+    var titan = /TitanOS\/([\d.]+)/.exec(ua);
+    row(tb, "Jeton TitanOS", titan ? titan[1] : "absent (modèle < 2024 ou hors Titan OS)",
+        titan ? "ok" : "warn");
+
+    row(tb, "Protocole de la page", location.protocol,
+        location.protocol === "https:" ? "ok" : "warn");
+    results.secureContext = !!window.isSecureContext;
+    row(tb, "isSecureContext", results.secureContext, results.secureContext ? "ok" : "err");
+
+    // PKCE a besoin de crypto.subtle, qui n'existe qu'en contexte sécurisé
+    results.subtle = !!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest);
+    row(tb, "crypto.subtle (PKCE S256)", results.subtle ? "disponible" : "ABSENT",
+        results.subtle ? "ok" : "err");
+
+    row(tb, "Mémoire JS (deviceMemory)",
+        (navigator.deviceMemory || "non exposée") + " Go", "dim");
+    row(tb, "localStorage",
+        (function () { try { localStorage.setItem("_p", "1");
+          localStorage.removeItem("_p"); return "accessible"; }
+          catch (e) { return "BLOQUÉ: " + e.name; } })(), "dim");
+  }
+
+  // ---------- 2. MSE / codecs audio ----------
+  function probeMSE() {
+    var tb = section("2. Media Source Extensions et codecs audio");
+    var hasMSE = typeof window.MediaSource !== "undefined";
+    results.mse = hasMSE;
+    row(tb, "window.MediaSource", hasMSE ? "présent" : "ABSENT",
+        hasMSE ? "ok" : "err");
+    if (!hasMSE) { return; }
+
+    [
+      ['audio/mp4; codecs="mp4a.40.2"', "AAC-LC en MP4 (format principal de Spotify)"],
+      ['audio/mp4; codecs="mp4a.40.5"', "HE-AAC en MP4"],
+      ['audio/webm; codecs="opus"', "Opus en WebM"],
+      ['audio/mpeg', "MP3"]
+    ].forEach(function (pair) {
+      var sup = false;
+      try { sup = MediaSource.isTypeSupported(pair[0]); } catch (e) { sup = false; }
+      row(tb, pair[0], (sup ? "supporté" : "non supporté") + " — " + pair[1],
+          sup ? "ok" : "warn");
+      if (pair[0].indexOf("mp4a.40.2") > -1) { results.aac = sup; }
+    });
+  }
+
+  // ---------- 3. EME / DRM : LE test décisif ----------
+  // Spotify diffuse du contenu protégé. Sans accès à un key system pour un flux
+  // AUDIO SEUL, le SDK s'arrête sur "EMEError: No supported keysystems was found".
+  function probeEME() {
+    var tb = section("3. EME / DRM — test décisif");
+
+    var hasEME = !!(navigator.requestMediaKeySystemAccess);
+    results.eme = hasEME;
+    row(tb, "navigator.requestMediaKeySystemAccess",
+        hasEME ? "présent" : "ABSENT", hasEME ? "ok" : "err");
+    if (!hasEME) {
+      results.emeAudio = false;
+      return Promise.resolve();
+    }
+
+    var keySystems = ["com.widevine.alpha", "com.microsoft.playready",
+                      "com.microsoft.playready.recommendation", "com.apple.fps"];
+    var robustnesses = ["", "SW_SECURE_CRYPTO", "SW_SECURE_DECODE",
+                        "HW_SECURE_CRYPTO", "HW_SECURE_ALL"];
+
+    var jobs = [];
+    results.emeAudio = false;
+
+    keySystems.forEach(function (ks) {
+      robustnesses.forEach(function (rob) {
+        var cap = { contentType: 'audio/mp4; codecs="mp4a.40.2"' };
+        if (rob) { cap.robustness = rob; }
+        var config = [{
+          initDataTypes: ["cenc", "keyids"],
+          audioCapabilities: [cap],
+          // Spotify ne lit que de l'audio : pas de videoCapabilities.
+          distinctiveIdentifier: "optional",
+          persistentState: "optional",
+          sessionTypes: ["temporary"]
+        }];
+        var label = ks + "  audio robustness=" + (rob || "(aucune)");
+        jobs.push(
+          navigator.requestMediaKeySystemAccess(ks, config).then(function (access) {
+            var eff = "";
+            try {
+              var c = access.getConfiguration();
+              eff = " | effectif: " + JSON.stringify(c.audioCapabilities);
+            } catch (e) { /* certains moteurs n'implémentent pas getConfiguration */ }
+            row(tb, label, "ACCORDÉ" + eff, "ok");
+            results.emeAudio = true;
+          }, function (err) {
+            row(tb, label, "refusé — " + err.name + ": " + err.message, "err");
+          })
+        );
+      });
+    });
+
+    return Promise.all(jobs).then(function () {
+      row(tb, "→ Bilan audio-seul",
+          results.emeAudio
+            ? "au moins une combinaison accordée : le SDK a une chance de fonctionner"
+            : "AUCUNE combinaison accordée : le SDK échouera sur EMEError",
+          results.emeAudio ? "ok" : "err");
+    });
+  }
+
+  // ---------- 4. Chargement du SDK ----------
+  function probeSDK() {
+    var tb = section("4. Chargement de sdk.scdn.co/spotify-player.js");
+    return new Promise(function (resolve) {
+      if (window.Spotify) {
+        row(tb, "window.Spotify", "déjà présent", "ok");
+        results.sdk = true; return resolve();
+      }
+      var done = false;
+      window.onSpotifyWebPlaybackSDKReady = function () {
+        if (done) { return; } done = true;
+        row(tb, "onSpotifyWebPlaybackSDKReady", "appelé", "ok");
+        row(tb, "window.Spotify.Player",
+            typeof (window.Spotify && window.Spotify.Player), "ok");
+        results.sdk = true;
+        resolve();
+      };
+      var s = document.createElement("script");
+      s.src = "https://sdk.scdn.co/spotify-player.js";
+      s.onerror = function () {
+        if (done) { return; } done = true;
+        row(tb, "script", "ERREUR de chargement (réseau, CSP ou TLS)", "err");
+        results.sdk = false; resolve();
+      };
+      s.onload = function () {
+        row(tb, "script", "téléchargé et évalué", "ok");
+      };
+      document.head.appendChild(s);
+      setTimeout(function () {
+        if (done) { return; } done = true;
+        row(tb, "onSpotifyWebPlaybackSDKReady",
+            "JAMAIS appelé après 12 s (le SDK s'est arrêté au démarrage)", "err");
+        results.sdk = false; resolve();
+      }, 12000);
+    });
+  }
+
+  // ---------- 5. Joignabilité des hôtes Spotify ----------
+  function probeHosts() {
+    var tb = section("5. Joignabilité des hôtes Spotify");
+    var hosts = [
+      ["https://sdk.scdn.co/spotify-player.js", "SDK (CORS *)"],
+      ["https://api.spotify.com/v1/me", "Web API (401 attendu sans jeton)"],
+      ["https://accounts.spotify.com/api/token", "Jeton OAuth"]
+    ];
+    return Promise.all(hosts.map(function (h) {
+      // mode no-cors : on ne lit pas la réponse, on vérifie seulement que
+      // la connexion TLS aboutit et que rien ne bloque la requête.
+      return fetch(h[0], { mode: "no-cors", cache: "no-store" }).then(function () {
+        row(tb, h[1], "joignable — " + h[0], "ok");
+      }, function (err) {
+        row(tb, h[1], "ÉCHEC (" + err.message + ") — " + h[0], "err");
+      });
+    }));
+  }
+
+  // ---------- Verdict ----------
+  function verdict() {
+    var blockers = [];
+    if (!results.eme || !results.emeAudio) {
+      blockers.push("pas d'accès EME pour un flux audio seul");
+    }
+    if (!results.mse) { blockers.push("Media Source Extensions absent"); }
+    if (results.aac === false) { blockers.push('AAC-LC (mp4a.40.2) non supporté'); }
+    if (results.sdk === false) { blockers.push("le SDK ne s'initialise pas"); }
+    if (!results.subtle) {
+      blockers.push("crypto.subtle absent : PKCE impossible, il faudra un petit backend");
+    }
+    if (results.chromeVer !== null && results.chromeVer < 84) {
+      blockers.push("moteur Chromium " + results.chromeVer + ", trop ancien");
+    }
+
+    if (blockers.length === 0) {
+      verdictEl.className = "ok";
+      verdictEl.textContent = "VERDICT : aucun bloqueur détecté. Le Web Playback SDK a de "
+        + "bonnes chances de lire sur cet appareil. Prochaine étape : un vrai test de "
+        + "lecture avec un compte Premium.";
+    } else {
+      verdictEl.className = "err";
+      verdictEl.textContent = "VERDICT : " + blockers.length + " bloqueur(s) — "
+        + blockers.join(" ; ") + ".";
+    }
+  }
+
+  function run() {
+    wrap.textContent = "";
+    verdictEl.className = "dim";
+    verdictEl.textContent = "Sonde en cours… (jusqu'à 12 s pour le SDK)";
+    results = {};
+    probeEnv();
+    probeMSE();
+    Promise.resolve()
+      .then(probeEME)
+      .then(probeHosts)
+      .then(probeSDK)
+      .then(verdict)
+      .catch(function (e) {
+        verdictEl.className = "err";
+        verdictEl.textContent = "Sonde interrompue : " + e;
+      });
+  }
+
+  // Navigation télécommande
+  var focusables = ["btnRun", "btnCopy", "wrap"].map(function (i) {
+    return document.getElementById(i);
+  });
+  var idx = 0;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      idx = (idx + 1) % focusables.length; focusables[idx].focus(); e.preventDefault();
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      idx = (idx - 1 + focusables.length) % focusables.length;
+      focusables[idx].focus(); e.preventDefault();
+    }
+  });
+
+  document.getElementById("btnRun").addEventListener("click", run);
+  document.getElementById("btnCopy").addEventListener("click", function () {
+    var r = document.createRange();
+    r.selectNodeContents(wrap);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+  });
+
+  focusables[0].focus();
+  run();
+})();
+</script>
+</body>
+</html>
