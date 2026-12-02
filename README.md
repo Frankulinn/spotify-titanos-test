@@ -7,7 +7,21 @@ Trois pages autonomes, sans dépendance, servies par n'importe quel serveur stat
 | `index.html` | Démontre que `open.spotify.com` refuse l'iframe (CSP `frame-ancestors`), et compare avec un embed officiel qui, lui, s'affiche. |
 | `capability-probe.html` | Dit si le **Web Playback SDK** a une chance de lire sur un appareil donné : EME audio-seul, MSE, codecs, `crypto.subtle`, démarrage du SDK. Ne lit aucun son, ne demande aucune connexion. |
 | `connect.html` | Prototype de **télécommande Spotify Connect** : PKCE + Web API. Pilote un appareil Spotify existant. Aucun DRM, aucun EME. |
-| `sdk-player.html` | Tente la **lecture sur la TV elle-même** via le Web Playback SDK : pré-vol EME, puis `Spotify.Player` avec les quatre écouteurs d'erreur traduits en cause réelle. Demande le scope `streaming`, donc une autorisation distincte de `connect.html`. |
+| `sdk-player.html` | L'app complète : **catalogue** (playlists, albums enregistrés, récemment écouté) + **lecture sur la TV** via le Web Playback SDK. Pré-vol EME, `Spotify.Player`, et les quatre écouteurs d'erreur traduits en cause réelle. Scopes distincts de `connect.html`, donc autorisation séparée. |
+
+## Scopes demandés par `sdk-player.html`
+
+`streaming`, `user-read-email`, `user-read-private`, `user-read-playback-state`, `user-modify-playback-state`, `playlist-read-private`, `playlist-read-collaborative`, `user-library-read`, `user-read-recently-played`.
+
+Si vous vous étiez connecté avec une version antérieure de la page, le jeton stocké n'a pas les scopes du catalogue : la page le détecte, l'explique et affiche un bouton **Réautoriser**.
+
+## Parcours dans l'app
+
+L'app ouvre sur le **catalogue**, puisque c'est de là qu'on lance quelque chose. Trois onglets, une grille de vignettes à 5 colonnes, navigation aux flèches avec défilement automatique.
+
+OK sur une vignette enchaîne tout : préparation du lecteur SDK (dans le fil du geste, condition de l'activation audio), puis `PUT /me/player/play` avec `device_id` de la TV, puis bascule sur l'écran lecteur. Si le lecteur local ne démarre pas — EME refusé sur un modèle ancien — la lecture part sur l'appareil Spotify actif plutôt que d'échouer.
+
+Touche **Retour** : lecteur → catalogue ; depuis le catalogue, c'est là qu'il faudra brancher le dialogue de sortie que Titan OS impose. Touche **verte** : bascule entre les deux écrans.
 
 ## Serveur local
 
