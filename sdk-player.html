@@ -16,10 +16,10 @@
                transition:border-color .12s, background .12s, transform .12s; }
   .focusable:focus { border-color:var(--green); background:#23232b; transform:scale(1.03); }
 
-  header { display:flex; align-items:baseline; gap:1rem; flex:0 0 auto; margin-bottom:1.2vh; }
-  header h1 { font-size:1.25rem; margin:0; }
-  header .sub { color:var(--dim); font-size:.9rem; }
-  #status { margin-left:auto; font-size:.9rem; text-align:right; max-width:50%;
+  header { display:flex; align-items:baseline; gap:1rem; flex:0 0 auto; margin-bottom:1vh; }
+  header h1 { font-size:1.2rem; margin:0; }
+  header .sub { color:var(--dim); font-size:.88rem; }
+  #status { margin-left:auto; font-size:.88rem; text-align:right; max-width:50%;
             color:var(--dim); }
   #status.ok { color:var(--green); } #status.err { color:var(--err); }
   #status.warn { color:var(--warn); }
@@ -38,49 +38,68 @@
                      font-family:ui-monospace,Consolas,monospace; width:100%; }
   input[type=text]:focus { outline:none; border-color:var(--green); }
 
-  #screenPlayer { flex-direction:column; gap:1vh; }
+  #screenPlayer { flex-direction:column; gap:.8vh; }
   .top { display:flex; gap:2.5vw; align-items:flex-start; flex:0 0 auto; }
-  #art { width:20vw; aspect-ratio:1/1; border-radius:12px; background:#1a1a20;
+  #art { width:17vw; aspect-ratio:1/1; border-radius:12px; background:#1a1a20;
          object-fit:cover; flex:0 0 auto; }
   .meta { min-width:0; flex:1 1 auto; }
-  #track { font-size:2.1rem; font-weight:700; margin:0 0 .2rem; white-space:nowrap;
+
+  /* Bandeau « qui lit » : l'information qui manquait. */
+  #whereBar { display:flex; align-items:center; gap:.6rem; margin-bottom:.8vh;
+              padding:.45rem .8rem; border-radius:8px; background:#15151a;
+              border:1px solid var(--line); font-size:.95rem; }
+  #whereDot { width:.7rem; height:.7rem; border-radius:50%; background:#444;
+              flex:0 0 auto; }
+  #whereBar.live #whereDot { background:var(--green); }
+  #whereBar.tv { border-color:#1f4d2e; background:#112016; }
+  #whereLabel { color:var(--dim); }
+  #whereName { font-weight:600; }
+
+  #track { font-size:2rem; font-weight:700; margin:0 0 .2rem; white-space:nowrap;
            overflow:hidden; text-overflow:ellipsis; }
-  #artist { font-size:1.2rem; color:var(--dim); margin:0 0 1vh; white-space:nowrap;
+  #artist { font-size:1.15rem; color:var(--dim); margin:0 0 1vh; white-space:nowrap;
             overflow:hidden; text-overflow:ellipsis; }
   #bar { height:9px; background:#24242c; border-radius:6px; overflow:hidden; }
   #barFill { height:100%; width:0; background:var(--green); }
-  #times { display:flex; justify-content:space-between; color:var(--dim); font-size:.9rem;
-           font-variant-numeric:tabular-nums; margin-top:.35rem; }
+  #times { display:flex; justify-content:space-between; color:var(--dim); font-size:.88rem;
+           font-variant-numeric:tabular-nums; margin-top:.3rem; }
 
-  .row { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; margin:.8vh 0; }
-  .row .rowLabel { width:100%; color:var(--dim); font-size:.8rem;
-                   text-transform:uppercase; letter-spacing:.07em; }
-  button { font-size:1.05rem; padding:.7rem 1.15rem; background:#1c1c22; color:var(--fg);
+  .row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; margin:.7vh 0; }
+  .row .rowLabel { width:100%; color:var(--dim); font-size:.78rem;
+                   text-transform:uppercase; letter-spacing:.07em; margin-bottom:.1rem; }
+  button { font-size:1rem; padding:.65rem 1.1rem; background:#1c1c22; color:var(--fg);
            cursor:pointer; font-family:inherit; }
-  button.big { font-size:1.45rem; padding:.75rem 1.5rem; min-width:5rem; }
+  button.big { font-size:1.35rem; padding:.7rem 1.4rem; min-width:4.6rem; }
   button.primary { background:var(--green); color:#07210f; font-weight:700; }
   button:disabled { opacity:.4; cursor:default; }
 
+  .deviceBtn { display:flex; flex-direction:column; align-items:flex-start; gap:.1rem;
+               text-align:left; min-width:11rem; }
+  .deviceBtn .dName { font-size:1rem; }
+  .deviceBtn .dMeta { font-size:.76rem; color:var(--dim); }
+  .deviceBtn.activeDev { background:#1f4d2e; }
+  .deviceBtn.thisTv .dName::before { content:"📺 "; }
+
   #diag { flex:1 1 auto; min-height:0; overflow:auto; background:#101014;
-          border:1px solid var(--line); border-radius:10px; padding:.6rem .9rem;
-          font-family:ui-monospace,Consolas,monospace; font-size:.8rem; line-height:1.55;
+          border:1px solid var(--line); border-radius:10px; padding:.5rem .8rem;
+          font-family:ui-monospace,Consolas,monospace; font-size:.76rem; line-height:1.5;
           color:var(--dim); }
   #diag:focus { outline:none; border-color:var(--green); }
   #diag .e { color:var(--err); } #diag .o { color:var(--green); } #diag .w { color:var(--warn); }
-  #diag .h { color:var(--fg); font-weight:700; margin-top:.5rem; }
+  #diag .h { color:var(--fg); font-weight:700; margin-top:.4rem; }
 
-  #culprit { flex:0 0 auto; display:none; margin-top:1vh; padding:.9rem 1.1rem;
+  #culprit { flex:0 0 auto; display:none; margin-top:.8vh; padding:.8rem 1rem;
              border-radius:10px; background:#2a1416; border:1px solid #512; }
   #culprit.show { display:block; }
-  #culprit h3 { margin:0 0 .4rem; font-size:1.05rem; color:var(--err); }
-  #culprit p { margin:.25rem 0; font-size:.92rem; line-height:1.55; }
+  #culprit h3 { margin:0 0 .3rem; font-size:1rem; color:var(--err); }
+  #culprit p { margin:.2rem 0; font-size:.9rem; line-height:1.5; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Web Playback SDK</h1>
-  <span class="sub">la TV devient elle-même l'appareil Spotify</span>
+  <span class="sub">la TV comme appareil Spotify</span>
   <span id="status">initialisation…</span>
 </header>
 
@@ -88,7 +107,7 @@
 <div class="screen" id="screenAuth">
   <p><strong>Cette page demande le scope <code>streaming</code></strong>, que
      <code>connect.html</code> ne demande pas. Si vous étiez déjà connecté là-bas, il faut
-     réautoriser ici : c'est normal.</p>
+     réautoriser ici.</p>
   <p>Prérequis durs : <strong>Spotify Premium</strong> (hors forfaits mobile-only), et une
      page en <strong>HTTPS</strong> ou sur <code>http://127.0.0.1</code> — l'EME, dont le SDK
      a besoin pour déchiffrer le flux, n'existe qu'en contexte sécurisé.</p>
@@ -112,35 +131,44 @@
 
 <!-- ===================== Écran lecteur ===================== -->
 <div class="screen" id="screenPlayer">
+
+  <div id="whereBar">
+    <span id="whereDot"></span>
+    <span id="whereLabel">Lecture sur</span>
+    <span id="whereName">recherche…</span>
+    <span id="whereExtra" style="color:var(--dim); margin-left:auto; font-size:.85rem"></span>
+  </div>
+
   <div class="top">
     <img id="art" alt="">
     <div class="meta">
       <h2 id="track">—</h2>
-      <p id="artist">en attente d'activation</p>
+      <p id="artist">—</p>
       <div id="bar"><div id="barFill"></div></div>
       <div id="times"><span id="tCur">0:00</span><span id="tTot">0:00</span></div>
 
       <div class="row">
-        <span class="rowLabel">Étape 1 — activer (obligatoire, geste utilisateur)</span>
-        <button id="btnActivate" class="focusable primary big" data-row="0">
-          Lire sur cette TV</button>
-        <button id="btnDisconnect" class="focusable" data-row="0" disabled>
-          Déconnecter l'appareil</button>
-      </div>
-
-      <div class="row">
-        <span class="rowLabel">Étape 2 — transport</span>
-        <button id="btnPrev" class="focusable big" data-row="1" disabled>⏮</button>
-        <button id="btnPlay" class="focusable big" data-row="1" disabled>▶</button>
-        <button id="btnNext" class="focusable big" data-row="1" disabled>⏭</button>
-        <button id="btnVolDown" class="focusable" data-row="1" disabled>Vol −</button>
-        <button id="btnVolUp" class="focusable" data-row="1" disabled>Vol +</button>
+        <span class="rowLabel">Transport — fonctionne aussi sur l'appareil distant</span>
+        <button id="btnPrev" class="focusable big" data-row="1">⏮</button>
+        <button id="btnPlay" class="focusable big primary" data-row="1">▶</button>
+        <button id="btnNext" class="focusable big" data-row="1">⏭</button>
+        <button id="btnBack15" class="focusable" data-row="1">−15 s</button>
+        <button id="btnFwd15" class="focusable" data-row="1">+15 s</button>
+        <button id="btnVolDown" class="focusable" data-row="1">Vol −</button>
+        <button id="btnVolUp" class="focusable" data-row="1">Vol +</button>
         <span id="volLabel" style="color:var(--dim)"></span>
       </div>
 
+      <div class="row" id="deviceRow">
+        <span class="rowLabel">Appareils — OK pour y envoyer la lecture</span>
+      </div>
+
       <div class="row">
-        <button id="btnEme" class="focusable" data-row="2">Retester l'EME</button>
-        <button id="btnLogout" class="focusable" data-row="2">Déconnexion</button>
+        <button id="btnActivate" class="focusable primary" data-row="3">
+          Lire sur cette TV</button>
+        <button id="btnRefresh" class="focusable" data-row="3">Rafraîchir</button>
+        <button id="btnEme" class="focusable" data-row="3">Diagnostic EME</button>
+        <button id="btnLogout" class="focusable" data-row="3">Déconnexion</button>
       </div>
     </div>
   </div>
@@ -150,7 +178,7 @@
     <div id="culpritBody"></div>
   </div>
 
-  <div id="diag" tabindex="0" class="focusable" data-row="3"></div>
+  <div id="diag" tabindex="0" class="focusable" data-row="4"></div>
 </div>
 
 <script>
@@ -158,16 +186,21 @@
   "use strict";
 
   // ===================================================================
-  //  Web Playback SDK : la TV devient un appareil Spotify Connect à part
-  //  entière et décode le flux elle-même. Cela exige de l'EME (Widevine
-  //  ou PlayReady) pour un flux AUDIO SEUL — c'est précisément le point
-  //  qui casse sur beaucoup de moteurs de TV.
+  //  Deux sources d'état, et c'est le point clé de cette page :
+  //
+  //  1. La Web API (/me/player) : dit TOUJOURS ce qui joue et sur quel
+  //     appareil, même quand la TV n'est pas l'appareil actif. C'est elle
+  //     qui remplit l'écran dès le chargement.
+  //  2. Le SDK (player_state_changed) : ne parle que lorsque la TV EST
+  //     l'appareil actif, mais il est alors plus frais et plus précis.
+  //
+  //  Quand la TV est active, le SDK fait autorité sur le morceau et la
+  //  position ; le sondage ne sert plus qu'à la liste des appareils.
   // ===================================================================
 
   var AUTH = "https://accounts.spotify.com/authorize";
   var TOKEN = "https://accounts.spotify.com/api/token";
   var API = "https://api.spotify.com/v1";
-  // `streaming` est le scope qui autorise la lecture locale. Sans lui : account_error.
   var SCOPES = "streaming user-read-email user-read-private " +
                "user-read-playback-state user-modify-playback-state";
 
@@ -188,11 +221,9 @@
   }
   function head(m) { log(m, "h"); }
 
-  // Panneau de verdict : nomme la cause et ce qu'on peut y faire.
   function culprit(title, lines) {
     el("culpritTitle").textContent = title;
-    var b = el("culpritBody");
-    b.textContent = "";
+    var b = el("culpritBody"); b.textContent = "";
     lines.forEach(function (t) {
       var p = document.createElement("p"); p.textContent = t; b.appendChild(p);
     });
@@ -202,7 +233,7 @@
 
   var canPKCE = !!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest);
 
-  // ---------------- PKCE (identique à connect.html, scopes en plus) ----------------
+  // ---------------- PKCE ----------------
   function randomVerifier() {
     var cs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
     var b = new Uint8Array(64); crypto.getRandomValues(b);
@@ -246,9 +277,9 @@
       return j.access_token;
     });
   }
-  function postForm(params) {
+  function postForm(p) {
     var b = new URLSearchParams();
-    Object.keys(params).forEach(function (k) { b.set(k, params[k]); });
+    Object.keys(p).forEach(function (k) { b.set(k, p[k]); });
     return fetch(TOKEN, { method:"POST",
       headers:{ "Content-Type":"application/x-www-form-urlencoded" },
       body:b.toString() }).then(readToken);
@@ -262,7 +293,6 @@
   function refreshToken() {
     var cid = localStorage.getItem(LS.clientId), rt = localStorage.getItem(LS.refresh);
     if (!cid || !rt) { return Promise.reject(new Error("pas de refresh token")); }
-    log("renouvellement du jeton");
     return postForm({ client_id:cid, grant_type:"refresh_token", refresh_token:rt });
   }
   function validToken() {
@@ -272,8 +302,10 @@
     return refreshToken();
   }
 
+  var backoffUntil = 0;
   function api(path, opts) {
     opts = opts || {};
+    if (Date.now() < backoffUntil) { return Promise.reject(new Error("throttling")); }
     return validToken().then(function (tok) {
       var h = { Authorization: "Bearer " + tok };
       if (opts.body) { h["Content-Type"] = "application/json"; }
@@ -281,9 +313,20 @@
         body: opts.body ? JSON.stringify(opts.body) : undefined, cache:"no-store" });
     }).then(function (r) {
       if (r.status === 204) { return null; }
+      if (r.status === 429) {
+        var ra = parseInt(r.headers.get("Retry-After") || "5", 10);
+        backoffUntil = Date.now() + (ra + 1) * 1000;
+        throw new Error("429 : quota atteint, pause " + ra + " s");
+      }
+      if (r.status === 401) {
+        localStorage.removeItem(LS.access);
+        throw new Error("401 : jeton invalide");
+      }
+      if (r.status === 403) { throw new Error("403 : Premium requis"); }
+      if (r.status === 404) { throw new Error("404 : aucun appareil actif"); }
       if (!r.ok) {
         return r.text().then(function (t) {
-          throw new Error(r.status + " " + t.substr(0, 180));
+          throw new Error(r.status + " " + t.substr(0, 160));
         });
       }
       var ct = r.headers.get("content-type") || "";
@@ -291,23 +334,196 @@
     });
   }
 
-  // ---------------- Pré-vol EME : on sait AVANT de lancer le SDK ----------------
-  function emePreflight() {
-    head("Pré-vol EME (audio seul, sans videoCapabilities)");
+  // ---------------- État unifié ----------------
+  var st = {
+    trackId:null, playing:false, pos:0, dur:0, sync:0,
+    volPct:null,                // volume de l'appareil distant (0-100)
+    sdkVol:0.5,                 // volume du lecteur local (0-1)
+    activeDeviceId:null, activeDeviceName:null, activeDeviceType:null,
+    tvDeviceId:null,            // device_id du lecteur SDK de cette TV
+    sdkReady:false
+  };
+
+  // Le SDK fait-il autorité en ce moment ?
+  function sdkIsActive() {
+    return st.sdkReady && st.tvDeviceId && st.activeDeviceId === st.tvDeviceId;
+  }
+
+  function fmt(ms) {
+    if (!ms && ms !== 0) { return "–:––"; }
+    var s = Math.max(0, Math.round(ms / 1000));
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+  function renderBar() {
+    var p = st.pos + (st.playing && st.sync ? Date.now() - st.sync : 0);
+    if (st.dur) { p = Math.min(p, st.dur); }
+    el("barFill").style.width = (st.dur ? p / st.dur * 100 : 0).toFixed(2) + "%";
+    el("tCur").textContent = fmt(p);
+    el("tTot").textContent = fmt(st.dur);
+  }
+  setInterval(renderBar, 500);
+
+  function renderWhere() {
+    var bar = el("whereBar");
+    bar.classList.toggle("live", st.playing);
+    var onTv = sdkIsActive();
+    bar.classList.toggle("tv", onTv);
+    if (!st.activeDeviceName) {
+      el("whereLabel").textContent = "Aucun appareil actif";
+      el("whereName").textContent = "—";
+      el("whereExtra").textContent = st.sdkReady
+        ? "cette TV est prête, appuyez sur « Lire sur cette TV »"
+        : "";
+      return;
+    }
+    el("whereLabel").textContent = st.playing ? "Lecture sur" : "En pause sur";
+    el("whereName").textContent = onTv ? "cette TV" : st.activeDeviceName;
+    el("whereExtra").textContent = onTv
+      ? "flux décodé localement par le SDK"
+      : (st.activeDeviceType || "") +
+        (st.volPct === null ? "" : " · volume " + st.volPct + " %");
+  }
+
+  function renderTrack(name, artists, imgUrl) {
+    el("track").textContent = name || "Rien en lecture";
+    el("artist").textContent = artists || "";
+    if (imgUrl) { el("art").src = imgUrl; }
+  }
+
+  // --- Rendu depuis la Web API (source par défaut) ---
+  function renderFromApi(pb) {
+    if (!pb || !pb.item) {
+      st.playing = false; st.pos = 0; st.dur = 0; st.trackId = null;
+      st.activeDeviceId = null; st.activeDeviceName = null;
+      renderTrack(null, "Lancez un morceau sur un appareil, ou envoyez-le sur cette TV");
+      el("btnPlay").textContent = "▶";
+      renderWhere(); renderBar();
+      return;
+    }
+    if (pb.device) {
+      st.activeDeviceId = pb.device.id;
+      st.activeDeviceName = pb.device.name;
+      st.activeDeviceType = pb.device.type;
+      st.volPct = (typeof pb.device.volume_percent === "number")
+        ? pb.device.volume_percent : null;
+      if (st.volPct !== null && !sdkIsActive()) {
+        el("volLabel").textContent = st.volPct + " %";
+      }
+    }
+    // Si la TV est l'appareil actif, le SDK est plus frais : on ne touche
+    // pas au morceau ni à la position, seulement au bandeau.
+    if (sdkIsActive()) { renderWhere(); return; }
+
+    var it = pb.item;
+    st.playing = !!pb.is_playing;
+    st.pos = pb.progress_ms || 0;
+    st.dur = it.duration_ms || 0;
+    st.sync = Date.now();
+    if (it.id !== st.trackId) {
+      st.trackId = it.id;
+      var imgs = (it.album && it.album.images) || [];
+      renderTrack(it.name,
+        (it.artists || []).map(function (a) { return a.name; }).join(", "),
+        imgs.length ? imgs[0].url : null);
+      log("▶ " + it.name + "  —  sur « " + (st.activeDeviceName || "?") + " »");
+    }
+    el("btnPlay").textContent = st.playing ? "⏸" : "▶";
+    renderWhere(); renderBar();
+  }
+
+  function renderDevices(list) {
+    var rowEl = el("deviceRow");
+    Array.prototype.slice.call(rowEl.querySelectorAll(".deviceBtn, .devNone"))
+      .forEach(function (b) { rowEl.removeChild(b); });
+
+    if (!list || !list.length) {
+      var none = document.createElement("span");
+      none.className = "devNone";
+      none.style.color = "var(--warn)";
+      none.textContent = "Aucun appareil. Ouvrez Spotify ailleurs, ou activez cette TV.";
+      rowEl.appendChild(none);
+      buildFocusMap();
+      return;
+    }
+    list.forEach(function (d) {
+      var isTv = st.tvDeviceId && d.id === st.tvDeviceId;
+      var b = document.createElement("button");
+      b.className = "focusable deviceBtn"
+                  + (d.is_active ? " activeDev" : "") + (isTv ? " thisTv" : "");
+      b.dataset.row = "2";
+      var n = document.createElement("span"); n.className = "dName";
+      n.textContent = isTv ? "cette TV" : d.name;
+      var m = document.createElement("span"); m.className = "dMeta";
+      m.textContent = d.type + (d.is_active ? " · actif" : "")
+                    + (d.is_restricted ? " · restreint" : "");
+      b.appendChild(n); b.appendChild(m);
+      if (d.is_restricted) {
+        b.disabled = true;
+        b.title = "Cet appareil refuse les commandes de la Web API";
+      } else {
+        b.addEventListener("click", function () {
+          transferTo(d.id, isTv ? "cette TV" : d.name);
+        });
+      }
+      rowEl.appendChild(b);
+    });
+    buildFocusMap();
+  }
+
+  // ---------------- Sondage ----------------
+  var pollTimer = null;
+
+  function poll() {
+    return api("/me/player")
+      .then(function (pb) {
+        renderFromApi(pb);
+        if (statusEl.className !== "err") {
+          setStatus(sdkIsActive() ? "lecture sur cette TV" : "connecté", "ok");
+        }
+        return api("/me/player/devices");
+      })
+      .then(function (d) { if (d) { renderDevices(d.devices); } })
+      .catch(function (e) {
+        if (/^401/.test(e.message)) {
+          refreshToken().then(poll).catch(function () {
+            showAuth("session expirée");
+          });
+        } else if (/^404/.test(e.message)) {
+          renderFromApi(null);
+          setStatus("aucun appareil actif", "warn");
+        } else {
+          setStatus(e.message, "err");
+          log(e.message, "e");
+        }
+      });
+  }
+
+  function startPolling() {
+    if (pollTimer) { clearInterval(pollTimer); }
+    // Quand le SDK pilote, le sondage ne sert plus qu'à la liste des
+    // appareils : on l'espace pour rester loin des quotas de l'API.
+    pollTimer = setInterval(function () {
+      poll();
+    }, 5000);
+    poll();
+  }
+
+  // ---------------- Pré-vol EME ----------------
+  function emePreflight(verbose) {
+    if (verbose) { head("Diagnostic EME (audio seul, sans videoCapabilities)"); }
     if (!navigator.requestMediaKeySystemAccess) {
       log("navigator.requestMediaKeySystemAccess ABSENT", "e");
       return Promise.resolve(false);
     }
     if (!window.isSecureContext) {
-      log("contexte NON sécurisé : l'EME est désactivé par le navigateur, "
+      log("contexte NON sécurisé : EME désactivé par le navigateur, "
           + "quel que soit le matériel", "e");
       return Promise.resolve(false);
     }
     var systems = ["com.widevine.alpha", "com.microsoft.playready",
                    "com.microsoft.playready.recommendation"];
     var robs = ["", "SW_SECURE_CRYPTO", "HW_SECURE_CRYPTO", "HW_SECURE_ALL"];
-    var granted = false;
-    var jobs = [];
+    var granted = false, jobs = [];
     systems.forEach(function (ks) {
       robs.forEach(function (rob) {
         var cap = { contentType: 'audio/mp4; codecs="mp4a.40.2"' };
@@ -317,48 +533,46 @@
           distinctiveIdentifier:"optional", persistentState:"optional",
           sessionTypes:["temporary"]
         }]).then(function () {
-          log("ACCORDÉ  " + ks + "  robustness=" + (rob || "(aucune)"), "o");
           granted = true;
+          if (verbose) {
+            log("ACCORDÉ  " + ks + "  robustness=" + (rob || "(aucune)"), "o");
+          }
         }, function (err) {
-          log("refusé   " + ks + "  robustness=" + (rob || "(aucune)")
-              + "  → " + err.name, "e");
+          if (verbose) {
+            log("refusé   " + ks + "  robustness=" + (rob || "(aucune)")
+                + "  → " + err.name, "e");
+          }
         }));
       });
     });
     return Promise.all(jobs).then(function () {
-      if (granted) {
-        log("→ au moins un key system accepte l'audio seul", "o");
-      } else {
-        log("→ AUCUN key system n'accepte un flux audio seul", "e");
-      }
+      log(granted
+        ? "EME : au moins un key system accepte l'audio seul"
+        : "EME : AUCUN key system n'accepte un flux audio seul",
+        granted ? "o" : "e");
       return granted;
     });
   }
 
   // ---------------- Le SDK ----------------
-  var player = null, deviceId = null, sdkLoaded = false;
-  var st = { playing:false, pos:0, dur:0, sync:0, vol:0.5 };
+  var player = null, sdkLoading = false;
 
   function loadSDK() {
     return new Promise(function (resolve, reject) {
-      if (window.Spotify && window.Spotify.Player) { sdkLoaded = true; return resolve(); }
+      if (window.Spotify && window.Spotify.Player) { return resolve(); }
       head("Chargement de sdk.scdn.co/spotify-player.js");
       var to = setTimeout(function () {
-        log("onSpotifyWebPlaybackSDKReady jamais appelé après 15 s", "e");
         reject(new Error("SDK_TIMEOUT"));
       }, 15000);
       window.onSpotifyWebPlaybackSDKReady = function () {
         clearTimeout(to);
-        sdkLoaded = true;
         log("onSpotifyWebPlaybackSDKReady appelé", "o");
         resolve();
       };
       var s = document.createElement("script");
       s.src = "https://sdk.scdn.co/spotify-player.js";
       s.onerror = function () {
-        clearTimeout(to);
-        log("échec réseau/CSP sur le script du SDK", "e");
-        reject(new Error("SDK_SCRIPT_ERROR"));
+        clearTimeout(to); reject(new Error("SDK_SCRIPT_ERROR"));
       };
       document.head.appendChild(s);
     });
@@ -366,37 +580,36 @@
 
   function buildPlayer() {
     head("Création du Spotify.Player");
+    var titan = /TitanOS\/([\d.]+)/.exec(navigator.userAgent);
     player = new Spotify.Player({
-      name: "TV Titan OS (" + (/TitanOS\/([\d.]+)/.exec(navigator.userAgent)
-            ? "TitanOS " + /TitanOS\/([\d.]+)/.exec(navigator.userAgent)[1]
-            : "navigateur") + ")",
-      // Le SDK rappelle ce callback à chaque fois qu'il lui faut un jeton frais.
+      name: "TV " + (titan ? "Titan OS " + titan[1] : "navigateur"),
       getOAuthToken: function (cb) {
         validToken().then(cb).catch(function (e) {
           log("getOAuthToken: " + e.message, "e");
         });
       },
-      volume: st.vol
+      volume: st.sdkVol
     });
 
     player.addListener("ready", function (d) {
-      deviceId = d.device_id;
-      log("READY — device_id " + deviceId, "o");
-      setStatus("appareil prêt", "ok");
+      st.tvDeviceId = d.device_id;
+      st.sdkReady = true;
+      log("READY — device_id " + d.device_id, "o");
       clearCulprit();
-      ["btnPlay","btnPrev","btnNext","btnVolUp","btnVolDown","btnDisconnect"]
-        .forEach(function (i) { el(i).disabled = false; });
+      el("btnActivate").textContent = "Lire sur cette TV";
       buildFocusMap();
-      // On bascule la lecture du compte sur cette TV.
-      transferHere();
+      // On ne transfère plus d'autorité : l'utilisateur choisit. Mais on
+      // rafraîchit pour que la TV apparaisse dans la liste des appareils.
+      poll();
     });
 
     player.addListener("not_ready", function (d) {
-      log("NOT_READY — l'appareil est hors ligne (" + d.device_id + ")", "w");
-      setStatus("appareil hors ligne", "warn");
+      st.sdkReady = false;
+      log("NOT_READY — appareil hors ligne (" + d.device_id + ")", "w");
+      renderWhere();
+      poll();
     });
 
-    // --- Les quatre erreurs qui disent tout ---
     player.addListener("initialization_error", function (e) {
       log("initialization_error: " + e.message, "e");
       diagnose("initialization_error", e.message);
@@ -413,37 +626,38 @@
       log("playback_error: " + e.message, "e");
       diagnose("playback_error", e.message);
     });
-    if (player.addListener) {
-      // Présent sur les versions récentes du SDK ; sans effet sinon.
-      try {
-        player.addListener("autoplay_failed", function () {
-          log("autoplay_failed : la lecture a besoin d'un geste utilisateur", "w");
-          culprit("Lecture bloquée par la politique d'autoplay", [
-            "Le SDK est prêt mais le navigateur refuse de démarrer le son sans geste.",
-            "Appuyez sur OK sur « Lire sur cette TV », puis sur ▶."
-          ]);
-        });
-      } catch (e2) { /* évènement inconnu de cette version */ }
-    }
+    try {
+      player.addListener("autoplay_failed", function () {
+        log("autoplay_failed : un geste utilisateur est requis", "w");
+        culprit("Lecture bloquée par la politique d'autoplay", [
+          "Appuyez sur ▶ pour démarrer le son."
+        ]);
+      });
+    } catch (e) { /* évènement inconnu de cette version du SDK */ }
 
     player.addListener("player_state_changed", function (s) {
       if (!s) {
-        log("state null : cet appareil n'est plus l'appareil actif", "w");
+        // La TV n'est plus l'appareil actif : on repasse à la Web API.
+        log("state null — cette TV n'est plus l'appareil actif", "w");
+        poll();
         return;
       }
-      var tr = s.track_window && s.track_window.current_track;
+      st.activeDeviceId = st.tvDeviceId;
+      st.activeDeviceName = "cette TV";
       st.playing = !s.paused;
       st.pos = s.position; st.dur = s.duration; st.sync = Date.now();
       el("btnPlay").textContent = st.playing ? "⏸" : "▶";
-      if (tr) {
-        el("track").textContent = tr.name;
-        el("artist").textContent = (tr.artists || [])
-          .map(function (a) { return a.name; }).join(", ");
+      var tr = s.track_window && s.track_window.current_track;
+      if (tr && tr.id !== st.trackId) {
+        st.trackId = tr.id;
         var im = (tr.album && tr.album.images) || [];
-        if (im.length) { el("art").src = im[0].url; }
+        renderTrack(tr.name,
+          (tr.artists || []).map(function (a) { return a.name; }).join(", "),
+          im.length ? im[0].url : null);
+        log("▶ " + tr.name + "  —  sur cette TV");
       }
-      if (st.playing) { clearCulprit(); setStatus("lecture en cours", "ok"); }
-      renderBar();
+      if (st.playing) { clearCulprit(); }
+      renderWhere(); renderBar();
     });
 
     head("Connexion du lecteur");
@@ -453,143 +667,181 @@
         culprit("connect() a renvoyé false", [
           "Le SDK n'a pas pu établir sa session. Cause la plus fréquente sur TV : "
           + "l'EME indisponible pour un flux audio seul.",
-          "Regardez le pré-vol EME ci-dessus : si tout est refusé, c'est verrouillé "
-          + "côté moteur et aucun réglage de notre côté n'y changera rien."
+          "Lancez le diagnostic EME : si tout est refusé, c'est verrouillé côté moteur."
         ]);
       }
       return okConn;
     });
   }
 
-  // Traduction des messages du SDK en cause réelle + marche à suivre.
   function diagnose(kind, msg) {
     var m = (msg || "").toLowerCase();
-
     if (m.indexOf("eme") > -1 || m.indexOf("keysystem") > -1
         || m.indexOf("key system") > -1 || m.indexOf("drm") > -1) {
-      culprit("EMEError — le moteur de la TV n'expose pas de DRM utilisable", [
-        "C'est le mur annoncé. Spotify ne diffuse que de l'audio et demande donc un "
-        + "key system sans capability vidéo ; beaucoup de CDM de TV refusent exactement "
-        + "cette combinaison, même quand Widevine L1 est présent pour la vidéo.",
-        "Rien à corriger côté code : c'est une décision du moteur. Vérifiez d'abord que "
-        + "la page est bien en HTTPS (sinon l'EME est désactivé d'office), puis essayez "
-        + "un autre modèle de TV.",
-        "Si c'est confirmé sur votre matériel, la lecture locale est hors d'atteinte et "
-        + "connect.html (pilotage d'un autre appareil) reste la seule voie."
+      culprit("EMEError — le moteur n'expose pas de DRM utilisable", [
+        "Spotify ne diffuse que de l'audio et demande donc un key system sans "
+        + "capability vidéo ; beaucoup de CDM de TV refusent cette combinaison même "
+        + "quand Widevine L1 est présent pour la vidéo.",
+        "Vérifiez d'abord que la page est en HTTPS. Sinon, la lecture locale est hors "
+        + "d'atteinte sur ce modèle et il reste le pilotage d'un autre appareil."
       ]);
       return;
     }
     if (kind === "account_error") {
       culprit("Compte refusé par le SDK", [
-        "Deux causes possibles : le compte n'est pas Premium (ou c'est un forfait "
-        + "mobile-only, explicitement exclu), ou le jeton n'a pas le scope `streaming`.",
-        "Scopes réellement accordés : " + (localStorage.getItem(LS.scope) || "inconnus"),
-        "Si `streaming` manque, cliquez sur Déconnexion puis réautorisez."
+        "Soit le compte n'est pas Premium (les forfaits mobile-only sont exclus), "
+        + "soit le jeton n'a pas le scope `streaming`.",
+        "Scopes accordés : " + (localStorage.getItem(LS.scope) || "inconnus")
       ]);
       return;
     }
     if (kind === "authentication_error") {
       culprit("Jeton refusé", [
-        "Le jeton est invalide ou expiré, ou ses scopes ne couvrent pas la lecture.",
-        "Déconnectez-vous et réautorisez. Si cela se reproduit immédiatement après une "
-        + "autorisation réussie, vérifiez que l'URI de redirection déclarée correspond "
-        + "exactement à : " + redirectUri()
+        "Jeton invalide, expiré, ou scopes insuffisants.",
+        "Si cela suit une autorisation réussie, vérifiez que l'URI de redirection "
+        + "déclarée vaut exactement : " + redirectUri()
       ]);
       return;
     }
-    culprit(kind, [ msg || "(aucun message)",
-      "Consultez le journal ci-dessous pour la séquence complète." ]);
+    culprit(kind, [msg || "(aucun message)"]);
   }
 
-  function transferHere() {
-    if (!deviceId) { return; }
-    log("transfert de la lecture vers cette TV");
-    api("/me/player", { method:"PUT", body:{ device_ids:[deviceId], play:true } })
-      .then(function () { log("transfert accepté", "o"); })
+  // Activation : geste utilisateur obligatoire pour débloquer l'audio.
+  function activate() {
+    if (sdkLoading) { return; }
+    sdkLoading = true;
+    clearCulprit();
+    el("btnActivate").disabled = true;
+    el("btnActivate").textContent = "Activation…";
+    setStatus("activation…", "warn");
+
+    emePreflight(false)
+      .then(function (emeOk) {
+        if (!emeOk) {
+          culprit("Pré-vol EME négatif — le SDK va probablement échouer", [
+            "Aucun key system n'accepte un flux audio seul sur ce moteur.",
+            "Je tente quand même : son message d'erreur exact vaut la peine d'être lu."
+          ]);
+        }
+        return loadSDK();
+      })
+      .then(function () {
+        if (player) { return null; }
+        return buildPlayer().then(function () {
+          // activateElement() doit être appelé dans le fil du geste.
+          if (player && player.activateElement) {
+            return player.activateElement().then(function () {
+              log("activateElement() OK", "o");
+            }, function (e) { log("activateElement() rejeté: " + e, "w"); });
+          }
+        });
+      })
+      .then(function () {
+        // Une fois prêt, on envoie effectivement la lecture sur la TV.
+        if (st.tvDeviceId) { return transferTo(st.tvDeviceId, "cette TV"); }
+        // Sinon « ready » s'en chargera : on laisse l'utilisateur rappuyer.
+        log("en attente de l'évènement ready…", "w");
+      })
       .catch(function (e) {
-        log("transfert: " + e.message, "e");
+        setStatus("échec : " + e.message, "err");
+        if (e.message === "SDK_TIMEOUT" || e.message === "SDK_SCRIPT_ERROR") {
+          culprit("Le SDK ne démarre pas", [
+            e.message === "SDK_SCRIPT_ERROR"
+              ? "Script non chargé : réseau, TLS, ou une CSP qui n'autorise pas "
+                + "sdk.scdn.co dans script-src."
+              : "Script chargé mais callback de démarrage jamais appelé — typique "
+                + "d'un moteur où le SDK abandonne, le plus souvent faute d'EME.",
+            "Lancez le diagnostic EME pour confirmer."
+          ]);
+        } else {
+          log(e.message, "e");
+        }
+      })
+      .then(function () {
+        sdkLoading = false;
+        el("btnActivate").disabled = false;
+        el("btnActivate").textContent = st.sdkReady
+          ? "Reprendre sur cette TV" : "Lire sur cette TV";
+        buildFocusMap();
+      });
+  }
+
+  function transferTo(id, name) {
+    log("transfert vers « " + name + " »");
+    return api("/me/player", { method:"PUT", body:{ device_ids:[id], play:true } })
+      .then(function () {
+        log("transfert accepté", "o");
+        setTimeout(poll, 800);
+      })
+      .catch(function (e) {
+        log("transfert : " + e.message, "e");
         if (/^404/.test(e.message)) {
-          log("404 au transfert : normal si aucune lecture n'existait. Lancez un morceau "
-              + "depuis l'app Spotify d'un autre appareil, puis revenez ici.", "w");
           culprit("Rien à transférer", [
-            "La TV est enregistrée comme appareil Spotify, mais aucune lecture n'était "
-            + "en cours sur le compte.",
-            "Ouvrez Spotify sur votre téléphone, lancez un morceau, puis choisissez cette "
-            + "TV dans le sélecteur d'appareils — ou appuyez sur ▶ ici."
+            "L'appareil est enregistré, mais aucune lecture n'existe sur le compte.",
+            "Lancez un morceau depuis l'app Spotify d'un autre appareil, puis revenez — "
+            + "ou utilisez ▶ ici."
           ]);
         } else if (/^403/.test(e.message)) {
-          culprit("403 au transfert", ["Spotify Premium est requis pour contrôler la "
-            + "lecture via l'API."]);
+          culprit("403 au transfert", ["Spotify Premium est requis."]);
         }
       });
   }
 
-  // ---------------- Activation : le geste utilisateur obligatoire ----------------
-  function activate() {
-    clearCulprit();
-    diagEl.textContent = "";
-    head("Environnement");
-    log("UA: " + navigator.userAgent);
-    log("isSecureContext: " + window.isSecureContext,
-        window.isSecureContext ? "o" : "e");
-    log("scopes accordés: " + (localStorage.getItem(LS.scope) || "inconnus"));
-    setStatus("activation…", "warn");
-
-    emePreflight().then(function (emeOk) {
-      if (!emeOk) {
-        culprit("Pré-vol EME négatif — le SDK va presque certainement échouer", [
-          "Aucun key system n'accepte un flux audio seul sur ce moteur.",
-          "Je tente le SDK quand même : son message d'erreur exact vaut la peine d'être "
-          + "consigné. Mais ne vous attendez pas à du son."
-        ]);
-      }
-      return loadSDK();
-    }).then(function () {
-      // activateElement() doit être appelé dans le fil d'un geste utilisateur pour
-      // débloquer l'élément audio. On l'appelle dès que le SDK existe.
-      if (player === null && window.Spotify) {
-        return buildPlayer().then(function () {
-          try {
-            if (player.activateElement) {
-              return player.activateElement().then(function () {
-                log("activateElement() OK", "o");
-              }, function (e) {
-                log("activateElement() rejeté: " + e, "w");
-              });
-            }
-          } catch (e3) { log("activateElement indisponible", "w"); }
-        });
-      }
-    }).catch(function (e) {
-      setStatus("échec: " + e.message, "err");
-      if (e.message === "SDK_TIMEOUT" || e.message === "SDK_SCRIPT_ERROR") {
-        culprit("Le SDK ne démarre pas", [
-          e.message === "SDK_SCRIPT_ERROR"
-            ? "Le script n'a pas pu être chargé : réseau, TLS, ou une CSP de votre page "
-              + "qui n'autorise pas sdk.scdn.co dans script-src."
-            : "Le script s'est chargé mais n'a jamais appelé son callback de démarrage. "
-              + "C'est typique d'un moteur où le SDK abandonne silencieusement, le plus "
-              + "souvent faute d'EME.",
-          "Comparez avec le résultat du pré-vol EME ci-dessus."
-        ]);
-      }
-    });
+  // ---------------- Transport : SDK si actif, sinon Web API ----------------
+  function togglePlay() {
+    if (sdkIsActive()) {
+      player.togglePlay().catch(function (e) { log("togglePlay: " + e, "e"); });
+      return;
+    }
+    var wasPlaying = st.playing;
+    st.playing = !wasPlaying; st.sync = Date.now();
+    el("btnPlay").textContent = st.playing ? "⏸" : "▶";
+    api("/me/player/" + (wasPlaying ? "pause" : "play"), { method:"PUT" })
+      .then(function () { setTimeout(poll, 400); })
+      .catch(function (e) { log(e.message, "e"); setTimeout(poll, 400); });
   }
-
-  // ---------------- Rendu ----------------
-  function fmt(ms) {
-    if (!ms && ms !== 0) { return "–:––"; }
-    var s = Math.max(0, Math.round(ms / 1000));
-    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  function nextTrack() {
+    if (sdkIsActive()) { player.nextTrack(); return; }
+    api("/me/player/next", { method:"POST" })
+      .then(function () { setTimeout(poll, 500); })
+      .catch(function (e) { log(e.message, "e"); });
   }
-  function renderBar() {
-    var p = st.pos + (st.playing && st.sync ? Date.now() - st.sync : 0);
-    if (st.dur) { p = Math.min(p, st.dur); }
-    el("barFill").style.width = (st.dur ? p / st.dur * 100 : 0).toFixed(2) + "%";
-    el("tCur").textContent = fmt(p);
-    el("tTot").textContent = fmt(st.dur);
+  function prevTrack() {
+    if (sdkIsActive()) { player.previousTrack(); return; }
+    api("/me/player/previous", { method:"POST" })
+      .then(function () { setTimeout(poll, 500); })
+      .catch(function (e) { log(e.message, "e"); });
   }
-  setInterval(function () { if (player) { renderBar(); } }, 500);
+  function seekRelative(delta) {
+    var p = st.pos + (st.playing ? Date.now() - st.sync : 0);
+    var target = Math.max(0, Math.min(st.dur || 0, p + delta));
+    if (sdkIsActive()) {
+      player.seek(target).catch(function (e) { log("seek: " + e, "e"); });
+      st.pos = target; st.sync = Date.now();
+      return;
+    }
+    api("/me/player/seek?position_ms=" + Math.round(target), { method:"PUT" })
+      .then(function () { setTimeout(poll, 400); })
+      .catch(function (e) { log(e.message, "e"); });
+  }
+  function changeVolume(deltaPct) {
+    if (sdkIsActive()) {
+      st.sdkVol = Math.max(0, Math.min(1, st.sdkVol + deltaPct / 100));
+      player.setVolume(st.sdkVol).then(function () {
+        el("volLabel").textContent = Math.round(st.sdkVol * 100) + " %";
+      }, function (e) { log("setVolume: " + e, "e"); });
+      return;
+    }
+    if (st.volPct === null) {
+      log("cet appareil n'expose pas son volume", "w");
+      return;
+    }
+    var v = Math.max(0, Math.min(100, st.volPct + deltaPct));
+    st.volPct = v;
+    el("volLabel").textContent = v + " %";
+    api("/me/player/volume?volume_percent=" + v, { method:"PUT" })
+      .catch(function (e) { log(e.message, "e"); });
+  }
 
   // ---------------- Navigation télécommande ----------------
   var focusMap = [];
@@ -647,31 +899,25 @@
         return;
       default: break;
     }
-    if (!player) { return; }
+    if (!el("screenPlayer").classList.contains("active")) { return; }
+
     switch (e.keyCode) {
       case KEY.PLAYPAUSE: case KEY.PLAY: case KEY.PAUSE:
-        player.togglePlay(); e.preventDefault(); break;
-      case KEY.NEXT: player.nextTrack(); e.preventDefault(); break;
-      case KEY.REWIND: player.previousTrack(); e.preventDefault(); break;
-      case KEY.STOP: player.pause(); e.preventDefault(); break;
-      case KEY.CH_UP: setVol(+0.05); e.preventDefault(); break;
-      case KEY.CH_DOWN: setVol(-0.05); e.preventDefault(); break;
+        togglePlay(); e.preventDefault(); break;
+      case KEY.NEXT: nextTrack(); e.preventDefault(); break;
+      case KEY.REWIND: prevTrack(); e.preventDefault(); break;
+      case KEY.STOP: if (st.playing) { togglePlay(); } e.preventDefault(); break;
+      case KEY.CH_UP: changeVolume(+5); e.preventDefault(); break;
+      case KEY.CH_DOWN: changeVolume(-5); e.preventDefault(); break;
       case KEY.BACK_PHILIPS: case KEY.BACK_JVC:
         log("Retour : à brancher sur votre dialogue de sortie", "w"); break;
       default: break;
     }
   });
 
-  function setVol(d) {
-    if (!player) { return; }
-    st.vol = Math.max(0, Math.min(1, st.vol + d));
-    player.setVolume(st.vol).then(function () {
-      el("volLabel").textContent = Math.round(st.vol * 100) + " %";
-    }, function (e) { log("setVolume: " + e, "e"); });
-  }
-
   // ---------------- Écrans ----------------
   function showAuth(why) {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     el("screenPlayer").classList.remove("active");
     el("screenAuth").classList.add("active");
     el("redirectUri").value = redirectUri();
@@ -693,19 +939,23 @@
   function showPlayer() {
     el("screenAuth").classList.remove("active");
     el("screenPlayer").classList.add("active");
-    var sc = localStorage.getItem(LS.scope) || "";
     buildFocusMap();
     el("btnActivate").focus();
     diagEl.textContent = "";
-    head("Prêt — appuyez sur OK pour activer la lecture");
-    log("scopes accordés: " + (sc || "inconnus"), sc.indexOf("streaming") > -1 ? "o" : "e");
+    head("Session ouverte");
+    log("UA: " + navigator.userAgent);
+    log("isSecureContext: " + window.isSecureContext, window.isSecureContext ? "o" : "e");
+    var sc = localStorage.getItem(LS.scope) || "";
+    log("scopes : " + (sc || "inconnus"), sc.indexOf("streaming") > -1 ? "o" : "e");
     if (sc && sc.indexOf("streaming") === -1) {
       culprit("Le scope `streaming` manque", [
-        "Sans lui, le SDK refusera le compte. Déconnectez-vous et réautorisez pour "
-        + "que Spotify accorde ce scope."
+        "Sans lui le SDK refusera le compte. Déconnectez-vous et réautorisez."
       ]);
     }
-    setStatus("en attente d'activation", "warn");
+    setStatus("lecture de l'état…", "warn");
+    // L'écran se remplit AVANT toute activation : c'est le correctif.
+    startPolling();
+    emePreflight(false);
   }
 
   // ---------------- Câblage ----------------
@@ -715,26 +965,33 @@
     showAuth("identifiants effacés");
   });
   el("btnActivate").addEventListener("click", activate);
-  el("btnEme").addEventListener("click", function () { emePreflight(); });
-  el("btnPlay").addEventListener("click", function () {
-    if (player) { player.togglePlay().catch(function (e) { log("togglePlay: " + e, "e"); }); }
+  el("btnRefresh").addEventListener("click", function () {
+    setStatus("rafraîchissement…", "warn");
+    poll();
   });
-  el("btnNext").addEventListener("click", function () { if (player) { player.nextTrack(); } });
-  el("btnPrev").addEventListener("click", function () {
-    if (player) { player.previousTrack(); }
-  });
-  el("btnVolUp").addEventListener("click", function () { setVol(+0.05); });
-  el("btnVolDown").addEventListener("click", function () { setVol(-0.05); });
-  el("btnDisconnect").addEventListener("click", function () {
-    if (player) { player.disconnect(); log("lecteur déconnecté", "w"); }
-  });
+  el("btnEme").addEventListener("click", function () { emePreflight(true); });
+  el("btnPlay").addEventListener("click", togglePlay);
+  el("btnNext").addEventListener("click", nextTrack);
+  el("btnPrev").addEventListener("click", prevTrack);
+  el("btnBack15").addEventListener("click", function () { seekRelative(-15000); });
+  el("btnFwd15").addEventListener("click", function () { seekRelative(15000); });
+  el("btnVolUp").addEventListener("click", function () { changeVolume(+5); });
+  el("btnVolDown").addEventListener("click", function () { changeVolume(-5); });
   el("btnLogout").addEventListener("click", function () {
     if (player) { try { player.disconnect(); } catch (e) {} }
     [LS.access, LS.expires, LS.refresh, LS.scope].forEach(function (k) {
       localStorage.removeItem(k);
     });
-    player = null; deviceId = null;
+    player = null; st.tvDeviceId = null; st.sdkReady = false;
     showAuth("déconnecté");
+  });
+
+  // Quand l'app revient au premier plan, l'état a pu changer sans nous.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && el("screenPlayer").classList.contains("active")) {
+      log("retour au premier plan — rafraîchissement", "w");
+      poll();
+    }
   });
 
   // ---------------- Démarrage ----------------
