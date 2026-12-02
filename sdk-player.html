@@ -118,6 +118,23 @@
   .tile .tSub { font-size:.82rem; color:var(--dim); white-space:nowrap;
                 overflow:hidden; text-overflow:ellipsis; }
 
+  /* Liste de titres : une rangee par morceau, la telecommande descend tout droit. */
+  #listWrap { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+              padding:.5rem .2rem 1rem; }
+  #listWrap[hidden] { display:none; }
+  #listHead { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap;
+              padding:0 0 .7rem; }
+  #listTitle { font-size:1.1rem; font-weight:700; }
+  .trow { display:flex; align-items:center; gap:1rem; width:100%; text-align:left;
+          background:#141419; padding:.6rem .9rem; margin-bottom:.4rem; }
+  .trow .tnum { color:var(--dim); font-size:.9rem; min-width:2.4rem; flex:0 0 auto; }
+  .trow .tmid { display:flex; flex-direction:column; min-width:0; flex:1 1 auto; }
+  .trow .tt { font-size:1.02rem; font-weight:600; white-space:nowrap;
+              overflow:hidden; text-overflow:ellipsis; }
+  .trow .ta { font-size:.84rem; color:var(--dim); white-space:nowrap;
+              overflow:hidden; text-overflow:ellipsis; }
+  .trow .tdur { color:var(--dim); font-size:.88rem; flex:0 0 auto; }
+
   #browseMsg { color:var(--dim); padding:1rem .2rem; font-size:1rem; line-height:1.6;
                max-width:56rem; }
   #browseMsg .warn { color:var(--warn); }
@@ -162,6 +179,8 @@
   <div class="row" id="tabs">
     <button class="focusable tab primary" data-row="0" data-tab="playlists"
             aria-selected="true">Playlists</button>
+    <button class="focusable tab" data-row="0" data-tab="liked"
+            aria-selected="false">Titres likés</button>
     <button class="focusable tab" data-row="0" data-tab="albums"
             aria-selected="false">Albums enregistrés</button>
     <button class="focusable tab" data-row="0" data-tab="recent"
@@ -173,6 +192,15 @@
   <div id="browseMsg"></div>
   <div id="gridWrap">
     <div id="grid"></div>
+  </div>
+
+  <div id="listWrap" hidden>
+    <div id="listHead">
+      <button id="btnListBack" class="focusable" data-row="1">◂ Retour</button>
+      <button id="btnPlayAll" class="focusable primary" data-row="1">▶ Tout lire</button>
+      <span id="listTitle"></span>
+    </div>
+    <div id="list"></div>
   </div>
 </div>
 
@@ -863,7 +891,8 @@
   //                           CATALOGUE
   // ===================================================================
   var COLS = 5;
-  var browse = { tab:"playlists", items:[], next:null, loading:false, loaded:{} };
+  var browse = { tab:"playlists", view:"grid", items:[], next:null,
+                 loading:false, loaded:{} };
 
   function browseMsg(html, isWarn) {
     var m = el("browseMsg");
@@ -926,7 +955,7 @@
   }
   function scopeFor(tab) {
     if (tab === "playlists") { return "playlist-read-private"; }
-    if (tab === "albums") { return "user-library-read"; }
+    if (tab === "albums" || tab === "liked") { return "user-library-read"; }
     return "user-read-recently-played";
   }
 
@@ -1009,7 +1038,13 @@
       var n = document.createElement("span"); n.className = "tName"; n.textContent = it.name;
       var s = document.createElement("span"); s.className = "tSub"; s.textContent = it.sub;
       b.appendChild(n); b.appendChild(s);
-      b.addEventListener("click", function () { playItem(it); });
+      // Un conteneur s'ouvre, un morceau se lance : OK ne doit jamais partir
+      // sur une lecture quand il y a encore un choix a faire.
+      b.addEventListener("click", function () {
+        if (/:playlist:/.test(it.uri)) { openList("playlist", it.uri, it.name, it.img); }
+        else if (/:album:/.test(it.uri)) { openList("album", it.uri, it.name, it.img); }
+        else { playItem(it); }
+      });
       g.appendChild(b);
     });
 
@@ -1031,8 +1066,18 @@
   // Lance un élément du catalogue. Appelé depuis un clic, donc dans le fil
   // d'un geste utilisateur : ensureTvDevice() peut activer l'audio.
   function playItem(it) {
+    var body;
+    if (it.contextUri) { body = { context_uri: it.contextUri, offset: { uri: it.uri } }; }
+    else if (/:(playlist|album|artist):/.test(it.uri)) { body = { context_uri: it.uri }; }
+    else { body = { uris: [it.uri] }; }
+    playBody(body, it.name);
+  }
+
+  // Le corps envoyé à /me/player/play est calculé par l'appelant : une vignette
+  // part sur un contexte, la liste de titres sur un morceau précis.
+  function playBody(body, label) {
     setStatus("lancement…", "warn");
-    log("lecture demandée : " + it.name);
+    log("lecture demandée : " + label);
 
     ensureTvDevice().then(function (deviceId) {
       var target = deviceId || st.activeDeviceId;
@@ -1049,13 +1094,6 @@
         log("lecteur local indisponible — envoi vers « "
             + (st.activeDeviceName || target) + " »", "w");
       }
-
-      // Une playlist ou un album se lit par contexte ; un morceau récent par
-      // son contexte s'il en a un, sinon seul.
-      var body;
-      if (it.contextUri) { body = { context_uri: it.contextUri, offset: { uri: it.uri } }; }
-      else if (/:(playlist|album|artist):/.test(it.uri)) { body = { context_uri: it.uri }; }
-      else { body = { uris: [it.uri] }; }
 
       return api("/me/player/play?device_id=" + encodeURIComponent(target),
                  { method:"PUT", body:body })
@@ -1089,7 +1127,172 @@
         b.setAttribute("aria-selected", String(on));
         b.classList.toggle("primary", on);
       });
+    // Les titres likés n'ont pas de vignettes à montrer : cet onglet ouvre
+    // directement la liste.
+    if (tab === "liked") { openList("liked", null, "Titres likés", null); return; }
+    showGridView(false);
     loadBrowse(tab, false);
+  }
+
+  // ===================================================================
+  //                       LISTE DE TITRES
+  // ===================================================================
+  // Trois sources, une seule vue : les titres d'une playlist, ceux d'un album,
+  // et les titres likés. La différence ne se voit qu'au lancement : une
+  // playlist et un album ont un context_uri, les likés non.
+  var lst = { kind:null, uri:null, name:"", img:null, items:[], next:null, loading:false };
+
+  function showGridView(refocus) {
+    browse.view = "grid";
+    el("listWrap").hidden = true;
+    el("gridWrap").hidden = false;
+    if (refocus) {
+      browseMsg("");
+      renderGrid(browse.items);
+      var t = document.querySelector("#tabs .tab[aria-selected=true]");
+      if (t) { t.focus(); }
+    }
+    buildFocusMap();
+  }
+
+  function showListView() {
+    browse.view = "list";
+    el("gridWrap").hidden = true;
+    el("listWrap").hidden = false;
+    buildFocusMap();
+  }
+
+  function listEndpoint(kind, uri) {
+    var id = (uri || "").split(":")[2];
+    if (kind === "liked") { return "/me/tracks?limit=50"; }
+    if (kind === "playlist") { return "/playlists/" + id + "/tracks?limit=100"; }
+    return "/albums/" + id + "/tracks?limit=50";
+  }
+
+  // Un album renvoie des morceaux simplifiés (pas de pochette, pas d'album
+  // imbriqué) ; playlist et likés les enveloppent dans .track, qui peut être
+  // nul (titre local) ou un épisode de podcast.
+  function normalizeTracks(kind, raw) {
+    var out = [];
+    (raw.items || []).forEach(function (x) {
+      var t = (kind === "album") ? x : (x && x.track);
+      if (!t || !t.uri || (t.type && t.type !== "track")) { return; }
+      out.push({ uri:t.uri, name:t.name, dur:t.duration_ms || 0,
+                 sub:(t.artists || []).map(function (a) { return a.name; }).join(", "),
+                 img:(kind === "album") ? lst.img
+                                        : pickImage(t.album && t.album.images) });
+    });
+    return out;
+  }
+
+  function openList(kind, uri, name, img, more) {
+    if (lst.loading) { return; }
+    if (!more) {
+      lst = { kind:kind, uri:uri, name:name, img:img || null,
+              items:[], next:null, loading:false };
+    }
+    showListView();
+    el("listTitle").textContent = lst.name || "Titres";
+
+    if (kind === "liked" && !hasScope("user-library-read")) {
+      el("list").textContent = "";
+      browseMsg("Le scope « user-library-read » n'a pas été accordé à ce jeton. "
+        + "Appuyez sur « Réautoriser » pour voir vos titres likés.", true);
+      showReauth();
+      return;
+    }
+
+    lst.loading = true;
+    if (!more) { el("list").textContent = ""; }
+    setStatus("chargement des titres…", "warn");
+    browseMsg(more ? "Chargement de la suite…" : "Chargement…");
+
+    api(more && lst.next ? lst.next : listEndpoint(kind, uri))
+      .then(function (raw) {
+        if (!raw) { throw new Error("réponse vide"); }
+        lst.next = raw.next || null;
+        lst.items = lst.items.concat(normalizeTracks(kind, raw));
+        browseMsg(lst.items.length ? "" :
+          (kind === "liked" ? "Aucun titre liké sur ce compte."
+                            : "Aucun titre lisible dans cette sélection."));
+        renderList();
+        setStatus("connecté", "ok");
+      })
+      .catch(function (e) {
+        log("titres : " + e.message, "e");
+        renderList();
+        if (/^401/.test(e.message)) {
+          lst.loading = false;
+          refreshToken().then(function () { openList(kind, uri, name, img, more); })
+            .catch(function () { showAuth("session expirée"); });
+          return;
+        }
+        if (/^403/.test(e.message)) {
+          browseMsg("Spotify a refusé la requête (403) : le jeton n'a pas le scope "
+            + "nécessaire pour lire ce contenu. Réautorisez.", true);
+          showReauth();
+        } else {
+          browseMsg("Échec du chargement des titres : " + e.message, true);
+        }
+        setStatus(e.message, "err");
+      })
+      .then(function () { lst.loading = false; });
+  }
+
+  function renderList() {
+    var w = el("list");
+    w.textContent = "";
+    lst.items.forEach(function (it, i) {
+      var b = document.createElement("button");
+      b.className = "focusable trow";
+      // Rangée 10 + i : une rangée par titre, donc la flèche bas descend la liste.
+      b.dataset.row = String(10 + i);
+      var n = document.createElement("span");
+      n.className = "tnum"; n.textContent = String(i + 1);
+      var m = document.createElement("span"); m.className = "tmid";
+      var t1 = document.createElement("span"); t1.className = "tt"; t1.textContent = it.name;
+      var t2 = document.createElement("span"); t2.className = "ta"; t2.textContent = it.sub;
+      m.appendChild(t1); m.appendChild(t2);
+      var d = document.createElement("span");
+      d.className = "tdur"; d.textContent = it.dur ? fmt(it.dur) : "";
+      b.appendChild(n); b.appendChild(m); b.appendChild(d);
+      b.addEventListener("click", function () { playTrackAt(i); });
+      w.appendChild(b);
+    });
+
+    if (lst.next) {
+      var more = document.createElement("button");
+      more.className = "focusable trow";
+      more.dataset.row = String(10 + lst.items.length);
+      var sp = document.createElement("span");
+      sp.className = "tmid"; sp.textContent = "Charger la suite…";
+      more.appendChild(sp);
+      more.addEventListener("click", function () {
+        openList(lst.kind, lst.uri, lst.name, lst.img, true);
+      });
+      w.appendChild(more);
+    }
+    buildFocusMap();
+  }
+
+  function playTrackAt(i) {
+    var it = lst.items[i];
+    if (!it) { return; }
+    if (lst.kind === "liked") {
+      // Les titres likés n'ont pas de context_uri utilisable par l'API : on
+      // envoie une file explicite à partir du morceau choisi (100 URI au plus),
+      // ce qui garde la suite de la liste derrière lui.
+      playBody({ uris: lst.items.slice(i, i + 100).map(function (x) { return x.uri; }) },
+               it.name);
+    } else {
+      playBody({ context_uri: lst.uri, offset: { uri: it.uri } }, it.name);
+    }
+  }
+
+  function playAll() {
+    if (!lst.items.length) { return; }
+    if (lst.kind === "liked") { playTrackAt(0); }
+    else { playBody({ context_uri: lst.uri }, lst.name || "sélection"); }
   }
 
   // ---------------- Navigation télécommande ----------------
@@ -1160,6 +1363,9 @@
     switch (e.keyCode) {
       case KEY.BACK_PHILIPS: case KEY.BACK_JVC:
         if (onPlayer) { showBrowseScreen(); e.preventDefault(); }
+        else if (onBrowse && browse.view === "list") {
+          showGridView(true); e.preventDefault();
+        }
         else if (onBrowse) {
           // Titan OS impose une confirmation avant de quitter depuis l'écran
           // principal : c'est ici qu'il faudra brancher votre dialogue.
@@ -1216,6 +1422,11 @@
     el("screenBrowse").classList.add("active");
     el("headerSub").textContent = "catalogue — OK pour lire sur la TV";
     buildFocusMap();
+    if (browse.view === "list") {
+      renderList();
+      el("btnListBack").focus();
+      return;
+    }
     if (!browse.loaded[browse.tab]) { selectTab(browse.tab); }
     else { renderGrid(browse.items); }
     var first = document.querySelector("#tabs .tab");
@@ -1268,6 +1479,8 @@
   el("btnVolDown").addEventListener("click", function () { changeVolume(-5); });
   el("btnToBrowse").addEventListener("click", showBrowseScreen);
   el("btnToPlayer").addEventListener("click", showPlayerScreen);
+  el("btnListBack").addEventListener("click", function () { showGridView(true); });
+  el("btnPlayAll").addEventListener("click", playAll);
   el("btnLogout").addEventListener("click", function () {
     if (player) { try { player.disconnect(); } catch (e) {} }
     [LS.access, LS.expires, LS.refresh, LS.scope].forEach(function (k) {

@@ -17,11 +17,13 @@ Si vous vous étiez connecté avec une version antérieure de la page, le jeton 
 
 ## Parcours dans l'app
 
-L'app ouvre sur le **catalogue**, puisque c'est de là qu'on lance quelque chose. Trois onglets, une grille de vignettes à 5 colonnes, navigation aux flèches avec défilement automatique.
+L'app ouvre sur le **catalogue**, puisque c'est de là qu'on lance quelque chose. Quatre onglets — Playlists, Titres likés, Albums enregistrés, Récemment écouté — une grille de vignettes à 5 colonnes, navigation aux flèches avec défilement automatique.
 
-OK sur une vignette enchaîne tout : préparation du lecteur SDK (dans le fil du geste, condition de l'activation audio), puis `PUT /me/player/play` avec `device_id` de la TV, puis bascule sur l'écran lecteur. Si le lecteur local ne démarre pas — EME refusé sur un modèle ancien — la lecture part sur l'appareil Spotify actif plutôt que d'échouer.
+**Deux niveaux.** OK sur une playlist ou un album n'envoie pas la lecture : ça ouvre la **liste de ses titres**, une rangée par morceau, avec un bouton *Tout lire* en tête. L'onglet *Titres likés* ouvre directement cette même liste. **Retour** (ou le bouton *◂ Retour*) remonte de la liste à la grille ; depuis la grille, c'est là qu'il faudra brancher le dialogue de sortie que Titan OS impose. Touche **verte** : bascule catalogue / lecteur.
 
-Touche **Retour** : lecteur → catalogue ; depuis le catalogue, c'est là qu'il faudra brancher le dialogue de sortie que Titan OS impose. Touche **verte** : bascule entre les deux écrans.
+OK sur un morceau enchaîne tout : préparation du lecteur SDK (dans le fil du geste, condition de l'activation audio), puis `PUT /me/player/play` avec `device_id` de la TV, puis bascule sur l'écran lecteur. Si le lecteur local ne démarre pas — EME refusé sur un modèle ancien — la lecture part sur l'appareil Spotify actif plutôt que d'échouer.
+
+Une playlist et un album se lancent par `context_uri` + `offset`, donc la file suit le reste de la sélection. Les **titres likés n'ont pas de contexte** exposé par l'API : la page envoie à la place une file explicite de 100 URI à partir du morceau choisi. Conséquence à connaître : au-delà de 100 titres après celui qu'on lance, la file s'arrête.
 
 ## Serveur local
 
@@ -87,3 +89,9 @@ Pour passer du PC à la TV, il faut une origine HTTPS : voir [DEPLOY.md](DEPLOY.
 ## Portée des tests
 
 Les gammes Titan OS n'ont pas le même moteur : Chromium 122 sur 2025–2026, Chrome 112 sur 2023–2024, Chrome 84 sur 2022, Chrome 49 sur 2020–2021 (et pas de Widevine sur les NVT671 de 2020–2021). `connect.html` ne demande rien d'exotique et devrait tenir très bas dans la gamme ; `capability-probe.html` est là précisément pour mesurer où le SDK, lui, décroche.
+
+## Pas de lecture en arrière-plan
+
+Vérifié sur la TV : naviguer dans le site conserve la lecture, mais **revenir à l'accueil de Titan OS ferme l'application** — c'est un navigateur, il est tué, le son s'arrête. Aucun contournement côté page : l'app doit rester au premier plan. Concevez donc l'écran lecteur comme un écran qu'on laisse affiché (c'est aussi pour ça qu'il mérite une mise en page lisible de loin), et ne promettez pas de lecture en fond.
+
+Si vous voulez du son pendant que la TV fait autre chose, il faut un autre appareil : lancer la lecture sur le téléphone ou une enceinte, la TV ne servant alors que de télécommande (`connect.html`).
